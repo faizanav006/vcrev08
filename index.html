@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title id="page-title">Installation Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Outfit:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#F0F4F8;--surf:#FFFFFF;--surf2:#F5F8FC;--surf3:#E8EEF6;--bdr:#C8D6E5;--bdr2:#A4BDD1;--red:#DC2626;--red-d:rgba(220,38,38,.10);--amb:#D97706;--amb-d:rgba(217,119,6,.12);--grn:#16A34A;--grn-d:rgba(22,163,74,.12);--blu:#2563EB;--blu-d:rgba(37,99,235,.10);--prp:#7C3AED;--prp-d:rgba(124,58,237,.10);--txt:#0D1B2A;--mut:#5A7A94;--dim:#A4BDD1;--shadow:rgba(0,0,0,.08);--fh:'Rajdhani',sans-serif;--fb:'Outfit',sans-serif;--fm:'JetBrains Mono',monospace;--r:12px;--rs:8px;--rx:6px}
+[data-theme="dark"]{--bg:#07090F;--surf:#0D1421;--surf2:#121D2E;--surf3:#19253A;--bdr:#1C2B3D;--bdr2:#243347;--red:#EF4444;--red-d:rgba(239,68,68,.13);--amb:#F59E0B;--amb-d:rgba(245,158,11,.13);--grn:#22C55E;--grn-d:rgba(34,197,94,.13);--blu:#3B82F6;--blu-d:rgba(59,130,246,.13);--prp:#A78BFA;--prp-d:rgba(167,139,250,.13);--txt:#E2E8F0;--mut:#64748B;--dim:#263548;--shadow:rgba(0,0,0,.35)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--fb);font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden;transition:background .2s,color .2s}
+#app{max-width:480px;margin:0 auto;min-height:100vh}
+.land{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;position:relative;overflow:hidden}
+.land-grid{position:fixed;inset:0;background-image:linear-gradient(var(--bdr) 1px,transparent 1px),linear-gradient(90deg,var(--bdr) 1px,transparent 1px);background-size:44px 44px;opacity:.3;pointer-events:none}
+.land-glow{position:fixed;top:-120px;left:50%;transform:translateX(-50%);width:500px;height:300px;background:radial-gradient(ellipse,var(--amb-d) 0%,transparent 70%);pointer-events:none}
+.land-logo{text-align:center;margin-bottom:44px;position:relative;cursor:default;user-select:none}
+.land-logo h1{font-family:var(--fh);font-size:52px;font-weight:700;letter-spacing:.05em;color:var(--amb);line-height:1}
+.land-logo h1 span{color:var(--txt)}
+.land-logo p{font-size:12px;color:var(--mut);margin-top:8px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--fm)}
+.portal-cards{display:flex;flex-direction:column;gap:12px;width:100%;max-width:360px}
+.portal-card{background:var(--surf);border:1px solid var(--bdr2);border-radius:16px;padding:22px 18px;cursor:pointer;transition:transform .18s,box-shadow .18s;display:flex;align-items:center;gap:16px;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 12px var(--shadow)}
+.portal-card:active{transform:scale(.97)}
+.portal-card.admin{border-color:rgba(217,119,6,.4)}.portal-card.tech{border-color:rgba(37,99,235,.4)}
+.p-icon{width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.portal-card.admin .p-icon{background:var(--amb-d);border:1px solid rgba(217,119,6,.35)}
+.portal-card.tech  .p-icon{background:var(--blu-d);border:1px solid rgba(37,99,235,.35)}
+.p-txt h3{font-family:var(--fh);font-size:21px;font-weight:700;letter-spacing:.03em}
+.portal-card.admin .p-txt h3{color:var(--amb)}.portal-card.tech .p-txt h3{color:var(--blu)}
+.p-txt p{font-size:13px;color:var(--mut);margin-top:2px}
+.p-arr{margin-left:auto;color:var(--mut);font-size:20px}
+/* LOGIN */
+.login-pg{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px;background:var(--bg)}
+.login-pg.a-bg{background:radial-gradient(ellipse at 50% 0%,var(--amb-d) 0%,transparent 55%),var(--bg)}
+.login-pg.t-bg{background:radial-gradient(ellipse at 50% 0%,var(--blu-d) 0%,transparent 55%),var(--bg)}
+.login-pg.s-bg{background:radial-gradient(ellipse at 50% 0%,var(--prp-d) 0%,transparent 55%),var(--bg)}
+.login-box{width:100%;max-width:360px}
+.login-back{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer;margin-bottom:28px;padding:8px 0}
+.login-hdr{text-align:center;margin-bottom:28px}
+.l-ico{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px}
+.l-ico.a{background:var(--amb-d);border:1px solid rgba(217,119,6,.4)}
+.l-ico.t{background:var(--blu-d);border:1px solid rgba(37,99,235,.4)}
+.l-ico.s{background:var(--prp-d);border:1px solid rgba(124,58,237,.4)}
+.login-hdr h2{font-family:var(--fh);font-size:28px;font-weight:700}
+.login-hdr p{font-size:14px;color:var(--mut);margin-top:6px}
+.login-form{background:var(--surf);border:1px solid var(--bdr2);border-radius:var(--r);padding:24px;box-shadow:0 2px 16px var(--shadow)}
+.l-err{background:var(--red-d);border:1px solid var(--red);border-radius:var(--rs);padding:10px 14px;font-size:13px;color:var(--red);margin-bottom:14px;display:none}
+.l-err.show{display:block}
+/* FORM */
+.fg{margin-bottom:13px}
+.fl{display:block;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.fi,.fs{width:100%;background:var(--bg);border:1px solid var(--bdr2);border-radius:var(--rs);color:var(--txt);font-family:var(--fb);font-size:16px;padding:12px 14px;outline:none;transition:border-color .15s;-webkit-appearance:none}
+.fi:focus,.fs:focus{border-color:var(--amb)}.fi.bf:focus{border-color:var(--blu)}.fi.sf:focus{border-color:var(--prp)}
+.fi-xl{font-size:22px;padding:15px 14px}
+.s-wrap{position:relative}
+.s-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none;font-size:15px}
+.search-inp{width:100%;background:var(--surf);border:1px solid var(--bdr2);border-radius:24px;color:var(--txt);font-family:var(--fb);font-size:15px;padding:11px 16px 11px 40px;outline:none;transition:border-color .15s}
+.search-inp:focus{border-color:var(--amb)}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:var(--rs);font-family:var(--fh);font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;border:none;transition:all .15s;min-height:48px;-webkit-tap-highlight-color:transparent}
+.btn-f{width:100%}.btn-sm{padding:8px 13px;font-size:12px;min-height:36px}
+.btn-a{background:var(--amb);color:#fff}.btn-a:active{filter:brightness(.9)}
+.btn-b{background:var(--blu);color:#fff}.btn-b:active{filter:brightness(.9)}
+.btn-p{background:var(--prp);color:#fff}.btn-p:active{filter:brightness(.9)}
+.btn-g{background:var(--surf3);border:1px solid var(--bdr2);color:var(--txt)}.btn-g:active{background:var(--bdr)}
+.btn-d{background:var(--red-d);border:1px solid var(--red);color:var(--red)}
+.ibtn{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:var(--surf3);border:1px solid var(--bdr2);border-radius:var(--rx);color:var(--mut);cursor:pointer;font-size:14px;flex-shrink:0;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.ibtn:active{color:var(--red);border-color:var(--red);background:var(--red-d)}
+.ibtn.e:active{color:var(--amb);border-color:var(--amb);background:var(--amb-d)}
+.theme-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:var(--surf);border:1px solid var(--bdr2);border-radius:8px;font-size:16px;cursor:pointer;flex-shrink:0;transition:all .15s}
+/* NAV */
+.top-nav{position:sticky;top:0;z-index:200;background:var(--bg);border-bottom:1px solid var(--bdr);display:flex;align-items:center;padding:9px 14px;gap:9px;min-height:54px;box-shadow:0 1px 6px var(--shadow)}
+.nav-logo{font-family:var(--fh);font-size:19px;font-weight:700;color:var(--amb);letter-spacing:.04em;flex-shrink:0}
+.nav-logo span{color:var(--txt)}.nav-logo.sp{color:var(--prp)}
+.user-badge{display:flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--bdr2);border-radius:20px;padding:5px 11px 5px 7px;font-size:13px;font-weight:500;flex:1;min-width:0}
+.u-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.u-dot.a{background:var(--amb)}.u-dot.t{background:var(--grn)}.u-dot.s{background:var(--prp)}
+.u-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logout-btn{padding:6px 10px;background:var(--surf);border:1px solid var(--bdr2);border-radius:var(--rs);color:var(--mut);font-family:var(--fh);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;flex-shrink:0;transition:all .15s}
+.logout-btn:active{color:var(--red);border-color:var(--red)}
+.ibtn.e:active{color:var(--blu);border-color:var(--blu);background:var(--blu-d)}
+/* TABS */
+.tab-nav{display:flex;background:var(--surf);border-bottom:1px solid var(--bdr);position:sticky;top:54px;z-index:190;box-shadow:0 1px 4px var(--shadow);overflow-x:auto;scrollbar-width:none}
+.tab-nav::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;font-family:var(--fh);font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;min-width:56px;-webkit-tap-highlight-color:transparent}
+.tab .ti{font-size:16px}.tab.on{color:var(--amb);border-bottom-color:var(--amb)}.tab.on.sp{color:var(--prp);border-bottom-color:var(--prp)}
+/* CHIPS */
+.filter-row{display:flex;gap:7px;padding:8px 14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filter-row::-webkit-scrollbar{display:none}
+.chip{display:inline-block;padding:5px 12px;border-radius:20px;border:1px solid var(--bdr2);background:var(--surf);color:var(--mut);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s;user-select:none;flex-shrink:0}
+.chip.on{background:var(--amb-d);border-color:var(--amb);color:var(--amb)}
+/* RAG CARDS */
+.rag-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.rag-card{background:var(--surf);border:1.5px solid var(--bdr);border-radius:var(--r);padding:11px 8px;text-align:center;position:relative;overflow:hidden;box-shadow:0 1px 4px var(--shadow);cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.rag-card:active{transform:scale(.96)}
+.rag-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px}
+.rc-tot::after{background:var(--blu)}.rc-red::after{background:var(--red)}.rc-amb::after{background:var(--amb)}.rc-grn::after{background:var(--grn)}
+.rc-tot.selected{border-color:var(--blu);background:var(--blu-d)}
+.rc-red.selected{border-color:var(--red);background:var(--red-d)}
+.rc-amb.selected{border-color:var(--amb);background:var(--amb-d)}
+.rc-grn.selected{border-color:var(--grn);background:var(--grn-d)}
+.rag-val{display:block;font-family:var(--fm);font-size:24px;font-weight:500;line-height:1.1}
+.rc-tot .rag-val{color:var(--blu)}.rc-red .rag-val{color:var(--red)}.rc-amb .rag-val{color:var(--amb)}.rc-grn .rag-val{color:var(--grn)}
+.rag-lbl{font-size:8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+/* SCOPE QTY ROW */
+.sqty-row{display:flex;gap:8px;padding:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.sqty-row::-webkit-scrollbar{display:none}
+.sqty-card{background:var(--surf);border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;flex-shrink:0;box-shadow:0 1px 4px var(--shadow);min-width:120px}
+.sqty-num{font-family:var(--fm);font-size:22px;font-weight:500}
+.sqty-lbl{font-size:12px;font-weight:500;color:var(--txt);white-space:nowrap}
+.sqty-scope{font-size:10px;color:var(--mut);white-space:nowrap}
+/* OVERALL BAR */
+.obar-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 14px;margin-bottom:12px;box-shadow:0 1px 4px var(--shadow)}
+.obar-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.obar-ttl{font-family:var(--fh);font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.obar-pct{font-family:var(--fm);font-size:13px;color:var(--amb)}.obar-pct.done{color:var(--grn)}
+.pbar{height:7px;background:var(--bdr);border-radius:4px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--amb),#FCD34D);transition:width .4s cubic-bezier(.4,0,.2,1)}
+.pbar-fill.done{background:linear-gradient(90deg,var(--grn),#86EFAC)}
+.obar-sub{font-family:var(--fm);font-size:11px;color:var(--mut);margin-top:5px}
+/* BREAKDOWN */
+.breakdown{display:flex;gap:8px;align-items:center;font-family:var(--fm);font-size:11px;flex-wrap:wrap;margin-bottom:10px;padding:8px 12px;background:var(--surf2);border:1px solid var(--bdr);border-radius:var(--rs)}
+.bd-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+/* CARDS */
+.card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px var(--shadow)}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--surf2);border-bottom:1px solid var(--bdr)}
+.card-ttl{font-family:var(--fh);font-size:14px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.card-body{padding:14px}
+/* SEC HEAD */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sec-ttl{font-family:var(--fh);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+/* RAG ITEMS */
+.rag-item{background:var(--surf);border:1px solid var(--bdr);border-left-width:4px;border-radius:var(--r);padding:12px 13px;margin-bottom:8px;cursor:pointer;transition:background .12s;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 4px var(--shadow)}
+.rag-item:active{background:var(--surf2)}
+.ri-red{border-left-color:var(--red)}.ri-amb{border-left-color:var(--amb)}.ri-grn{border-left-color:var(--grn)}
+.ri-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:7px}
+.ri-left{flex:1;min-width:0}
+.ri-name{font-family:var(--fh);font-size:17px;font-weight:700;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri-meta{font-family:var(--fm);font-size:10px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdot{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.rdot.r{background:var(--red);box-shadow:0 0 5px var(--red)}.rdot.a{background:var(--amb);box-shadow:0 0 5px var(--amb)}.rdot.g{background:var(--grn);box-shadow:0 0 5px var(--grn)}
+.ri-bar-row{display:flex;align-items:center;gap:10px}
+.ri-bar{flex:1;height:4px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.ri-fill{height:100%;border-radius:2px;transition:width .3s}
+.ri-red .ri-fill{background:var(--red)}.ri-amb .ri-fill{background:var(--amb)}.ri-grn .ri-fill{background:var(--grn)}
+.ri-pct{font-family:var(--fm);font-size:12px;min-width:36px;text-align:right}
+.ri-red .ri-pct{color:var(--red)}.ri-amb .ri-pct{color:var(--amb)}.ri-grn .ri-pct{color:var(--grn)}
+/* ACTIVITY */
+.act-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--bdr)}
+.act-item:last-child{border-bottom:none}
+.act-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.act-dot.ck{background:var(--grn)}.act-dot.un{background:var(--red)}
+.act-body{flex:1;min-width:0}
+.act-main{font-size:13px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act-main b{font-weight:600}
+.act-sub{font-size:11px;color:var(--mut);margin-top:2px;font-family:var(--fm)}
+/* ADMIN ITEM ROWS */
+.ai-row{display:flex;align-items:center;padding:11px 14px;border-bottom:1px solid var(--bdr);gap:10px}
+.ai-row:last-child{border-bottom:none}
+.ai-info{flex:1;min-width:0}
+.ai-name{font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-meta{font-family:var(--fm);font-size:10px;color:var(--mut);margin-top:1px}
+/* IMPORT BTN */
+.import-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;background:var(--surf3);border:1px dashed var(--bdr2);border-radius:var(--rs);color:var(--mut);font-family:var(--fh);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;width:100%;transition:all .15s;margin-bottom:12px}
+.import-btn:hover{color:var(--txt);border-color:var(--amb)}
+/* SCOPE EDITOR */
+.scope-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px var(--shadow)}
+.sc-head{display:flex;align-items:center;padding:12px 14px;background:var(--surf2);border-bottom:1px solid var(--bdr);gap:10px}
+.sc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sc-name-inp{flex:1;background:transparent;border:none;color:var(--txt);font-family:var(--fh);font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;outline:none;min-width:0}
+.sc-body{padding:10px 14px}
+.tg-card{background:var(--bg);border:1px solid var(--bdr);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.tg-head{display:flex;align-items:center;padding:9px 12px;background:var(--surf3);border-bottom:1px solid var(--bdr);gap:8px}
+.tg-name-inp{flex:1;background:transparent;border:none;color:var(--txt);font-family:var(--fh);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;outline:none;min-width:0}
+.st-list{padding:4px 12px 8px}
+.st-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bdr)}
+.st-row:last-of-type{border-bottom:none}
+.st-inp{flex:1;background:transparent;border:none;color:var(--txt);font-family:var(--fb);font-size:14px;outline:none;min-width:0}
+/* CHART */
+.chart-scope-row{display:flex;gap:7px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+.chart-scope-row::-webkit-scrollbar{display:none}
+.scope-chip{display:inline-block;padding:6px 13px;border-radius:20px;border:1px solid var(--bdr2);background:var(--surf);color:var(--mut);font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;transition:all .15s;flex-shrink:0}
+.scope-chip.on{background:var(--amb-d);border-color:var(--amb);color:var(--amb);font-weight:700}
+.chart-wrap{padding:14px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);box-shadow:0 1px 4px var(--shadow)}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.chart-legend{display:flex;gap:14px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.chart-legend span{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)}
+.legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block}
+/* TECH HOME */
+.tech-hero{padding:16px 16px 12px;border-bottom:1px solid var(--bdr);background:var(--surf)}
+.tech-greet{font-family:var(--fh);font-size:26px;font-weight:700;line-height:1.2}
+.tech-greet span{color:var(--blu)}
+.tech-sub{font-size:13px;color:var(--mut);margin-top:2px}
+.items-list{padding:0 14px 90px}
+.ph-lbl{font-family:var(--fm);font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);opacity:.6;padding:14px 2px 5px}
+/* ITEM CARD */
+.ic{background:var(--surf);border:1px solid var(--bdr);border-left-width:4px;border-radius:var(--r);padding:13px 14px;margin-bottom:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s;box-shadow:0 1px 4px var(--shadow)}
+.ic:active{background:var(--surf2)}
+.ic.ri-red{border-left-color:var(--red)}.ic.ri-amb{border-left-color:var(--amb)}.ic.ri-grn{border-left-color:var(--grn)}
+.ic-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ic-name{font-family:var(--fh);font-size:19px;font-weight:700;color:var(--txt)}
+.ic-id{font-family:var(--fm);font-size:10px;color:var(--mut);margin-top:1px}
+.ic-loc{font-size:12px;color:var(--mut);margin-bottom:8px}
+.ic-bar-row{display:flex;align-items:center;gap:10px}
+.ic-bar{flex:1;height:4px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.ic-bar-fill{height:100%;border-radius:2px;transition:width .3s}
+.ri-red .ic-bar-fill{background:var(--red)}.ri-amb .ic-bar-fill{background:var(--amb)}.ri-grn .ic-bar-fill{background:var(--grn)}
+.ic-pct{font-family:var(--fm);font-size:12px;min-width:34px;text-align:right}
+.ri-red .ic-pct{color:var(--red)}.ri-amb .ic-pct{color:var(--amb)}.ri-grn .ic-pct{color:var(--grn)}
+.ic-rem{font-size:11px;color:var(--mut);margin-top:4px;font-family:var(--fm)}
+.ic-rem.done{color:var(--grn)}
+/* DETAIL HEADER */
+.det-hdr{position:sticky;top:0;z-index:200;background:var(--bg);border-bottom:1px solid var(--bdr);padding:12px 15px 13px;box-shadow:0 2px 8px var(--shadow)}
+.det-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:11px}
+.back-btn{width:42px;height:42px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--surf);border:1px solid var(--bdr2);border-radius:var(--rs);font-size:20px;cursor:pointer;color:var(--txt);-webkit-tap-highlight-color:transparent}
+.back-btn:active{background:var(--surf2)}
+.det-meta{flex:1;min-width:0}
+.det-crumb{font-family:var(--fm);font-size:11px;color:var(--mut);margin-bottom:3px}
+.det-name{font-family:var(--fh);font-size:26px;font-weight:700;color:var(--txt);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det-loc{font-size:12px;color:var(--mut);margin-top:2px}
+.det-prow{display:flex;justify-content:space-between;margin-bottom:6px;font-family:var(--fm);font-size:12px}
+.det-pstats{color:var(--mut)}.det-ppct{color:var(--amb);transition:color .3s}.det-ppct.done{color:var(--grn)}
+/* GROUP CARDS */
+.gc{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:10px;overflow:hidden;box-shadow:0 1px 4px var(--shadow)}
+.gc-head{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;background:var(--surf2);border-bottom:1px solid var(--bdr)}
+.gc-name{font-family:var(--fh);font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.gc-badge{font-family:var(--fm);font-size:11px;color:var(--mut);background:var(--bg);border:1px solid var(--bdr2);border-radius:var(--rx);padding:3px 9px;transition:all .2s}
+.gc-badge.done{color:var(--grn);border-color:var(--grn);background:var(--grn-d)}
+/* SUBTASK ROWS */
+.sr{display:flex;align-items:center;gap:12px;padding:0 15px;min-height:58px;border-bottom:1px solid var(--bdr);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:background .12s}
+.sr:last-child{border-bottom:none}
+.sr:active{background:var(--surf2)}
+.cbox{width:30px;height:30px;border-radius:7px;border:2px solid var(--bdr2);background:var(--bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s cubic-bezier(.4,0,.2,1)}
+.sr.chk .cbox{background:var(--grn);border-color:var(--grn)}
+.cicon{opacity:0;transform:scale(.3) rotate(-10deg);transition:all .2s cubic-bezier(.4,0,.2,1)}
+.sr.chk .cicon{opacity:1;transform:scale(1) rotate(0)}
+/* Sr content area */
+.sr-content{flex:1;min-width:0}
+.sr-lbl{font-size:16px;color:var(--txt);display:block;transition:color .2s}
+.sr.chk .sr-lbl{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--bdr2)}
+.note-preview{font-size:11px;color:var(--blu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+/* Note button */
+.note-btn{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--bdr2);color:var(--dim);font-size:12px;flex-shrink:0;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.note-btn.has-note{background:var(--amb-d);border-color:var(--amb);color:var(--amb)}
+.note-btn:active{transform:scale(.88)}
+/* sr-by removed — tech names not shown in field view */
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
+.sr.tapped .cbox{animation:pop .22s ease}
+/* STICKY FOOTER */
+.det-ftr{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:200;background:var(--surf);border-top:1px solid var(--bdr);padding:12px 15px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;box-shadow:0 -2px 12px var(--shadow)}
+.rem-pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--fm);font-size:13px}
+.rem-count{background:var(--amb-d);color:var(--amb);border:1px solid var(--amb);border-radius:6px;padding:4px 10px;font-weight:500;transition:all .3s}
+.rem-count.done{background:var(--grn-d);color:var(--grn);border-color:var(--grn)}
+.rem-lbl{color:var(--mut)}
+.save-ind{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);transition:color .3s}
+.save-ind.saved{color:var(--grn)}
+.save-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+/* MODAL */
+#modal-root .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:400;display:flex;align-items:flex-end;justify-content:center}
+#modal-root .sheet{background:var(--surf);border:1px solid var(--bdr2);border-radius:16px 16px 0 0;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding:18px 15px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 24px var(--shadow)}
+.modal-handle{width:40px;height:4px;background:var(--bdr2);border-radius:2px;margin:0 auto 14px}
+.modal-ttl{font-family:var(--fh);font-size:22px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:14px}
+.import-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px}
+.import-tbl th{background:var(--surf2);padding:7px 10px;text-align:left;font-family:var(--fh);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--bdr)}
+.import-tbl td{padding:7px 10px;border-bottom:1px solid var(--bdr);color:var(--txt)}
+.import-tbl tr:last-child td{border-bottom:none}
+/* ITEM DETAIL MODAL */
+.detail-group{margin-bottom:16px}
+.dg-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--bdr)}
+.dg-name{font-family:var(--fh);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.dg-count{font-family:var(--fm);font-size:11px;color:var(--mut)}
+.dt-row{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid var(--bdr)}
+.dt-row:last-child{border-bottom:none}
+.dt-ico{font-size:16px;flex-shrink:0;margin-top:1px}
+.dt-lbl{font-size:14px;flex:1}
+.dt-by{font-family:var(--fm);font-size:10px;color:var(--mut);margin-top:2px}
+/* SUPER */
+.sup-card{background:var(--surf);border:1px solid var(--bdr);border-left:4px solid var(--prp);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 1px 4px var(--shadow)}
+.sup-card.active-proj{background:var(--prp-d);border-color:var(--prp)}
+.perm-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--bdr)}
+.perm-row:last-child{border-bottom:none}
+.perm-lbl{font-size:14px}.perm-sub{font-size:11px;color:var(--mut)}
+.toggle{width:40px;height:22px;border-radius:11px;background:var(--bdr2);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle.on{background:var(--grn)}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{left:20px}
+/* NOTES */
+.note-card{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 14px;margin-bottom:8px;box-shadow:0 1px 4px var(--shadow)}
+.nc-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.nc-item-name{font-family:var(--fh);font-size:15px;font-weight:700}
+.nc-path{font-size:12px;color:var(--mut);margin-bottom:6px}
+.nc-text{font-size:14px;color:var(--txt);background:var(--surf2);border-left:3px solid var(--amb);padding:8px 12px;border-radius:0 6px 6px 0;margin:8px 0;font-style:italic;line-height:1.5}
+.nc-meta{font-family:var(--fm);font-size:10px;color:var(--mut)}
+/* TAGS */
+.tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:2px 8px;border-radius:8px;border:1px solid}
+.sc-ac{color:#D97706;border-color:rgba(217,119,6,.4);background:rgba(217,119,6,.08)}
+.sc-cctv{color:#2563EB;border-color:rgba(37,99,235,.4);background:rgba(37,99,235,.08)}
+.sc-acp{color:#16A34A;border-color:rgba(22,163,74,.4);background:rgba(22,163,74,.08)}
+.sc-idf{color:#7C3AED;border-color:rgba(124,58,237,.4);background:rgba(124,58,237,.08)}
+[data-theme="dark"] .sc-ac{color:#F59E0B;border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08)}
+[data-theme="dark"] .sc-cctv{color:#3B82F6;border-color:rgba(59,130,246,.4);background:rgba(59,130,246,.08)}
+[data-theme="dark"] .sc-acp{color:#22C55E;border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.08)}
+[data-theme="dark"] .sc-idf{color:#A78BFA;border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.08)}
+/* MISC */
+.done-banner{background:var(--grn-d);border:1px solid rgba(22,163,74,.3);border-radius:10px;padding:15px;text-align:center;margin-bottom:12px}
+.done-banner h3{font-family:var(--fh);font-size:22px;font-weight:800;color:var(--grn)}
+.done-banner p{font-size:13px;color:var(--mut);margin-top:3px}
+.empty{text-align:center;padding:40px 20px;color:var(--mut)}
+.empty .ei{font-size:44px;margin-bottom:12px}
+.empty h3{font-family:var(--fh);font-size:20px;font-weight:700;color:var(--txt);margin-bottom:5px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(18px);background:#16A34A;color:#fff;font-family:var(--fm);font-size:13px;font-weight:500;padding:9px 20px;border-radius:20px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:999;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* LOGS SUB-TABS */
+.ll-subtab-nav{display:flex;gap:6px;margin-bottom:2px}
+.ll-subtab{font-family:var(--fm);font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px;border:1px solid var(--bdr);background:var(--surf);color:var(--mut);cursor:pointer;transition:all .15s}
+.ll-subtab.on{background:var(--prp);color:#fff;border-color:var(--prp)}
+/* LOGIN LOG */
+.ll-day{font-family:var(--fm);font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);padding:10px 14px 5px;background:var(--surf2);border-bottom:1px solid var(--bdr)}
+.ll-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--bdr)}
+.ll-row:last-child{border-bottom:none}
+.ll-icon{font-size:18px;flex-shrink:0;width:28px;text-align:center}
+.ll-body{flex:1;min-width:0}
+.ll-name{font-family:var(--fh);font-size:15px;font-weight:700;color:var(--txt)}
+.ll-device{font-family:var(--fm);font-size:11px;color:var(--mut);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ll-browser{font-family:var(--fm);font-size:11px;color:var(--mut);margin-top:1px}
+.ll-time{font-family:var(--fm);font-size:12px;color:var(--prp);flex-shrink:0}
+.pb{padding:14px;padding-bottom:36px}
+.main-scroll{padding:13px 13px 90px}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:.7}
+
+/* ================================================================
+   RESPONSIVE — tablet (≥768px) and desktop (≥1080px)
+================================================================ */
+
+/* ── Tablet: 768px+ ── */
+@media (min-width:768px){
+  /* App container expands */
+  #app{max-width:720px}
+
+  /* Typography scale-up */
+  html,body{font-size:15px}
+
+  /* Landing */
+  .land-logo h1{font-size:64px}
+  .portal-cards{max-width:480px;flex-direction:row;flex-wrap:wrap}
+  .portal-card{flex:1 1 200px}
+
+  /* Login box */
+  .login-box{max-width:440px}
+  .login-hdr h2{font-size:32px}
+
+  /* Nav */
+  .top-nav{padding:10px 20px;min-height:58px}
+  .nav-logo{font-size:22px}
+  .user-badge{font-size:14px;padding:6px 14px 6px 9px}
+  .logout-btn{padding:7px 14px;font-size:12px}
+
+  /* Tabs */
+  .tab-nav{top:58px}
+  .tab{font-size:11px;padding:10px 16px;min-width:68px}
+  .tab .ti{font-size:18px}
+
+  /* Chips & filter row */
+  .chip{font-size:13px;padding:6px 15px}
+  .filter-row{padding:10px 20px;gap:9px}
+  .scope-chip{font-size:13px;padding:7px 16px}
+
+  /* RAG grid */
+  .rag-grid{gap:10px;margin-bottom:14px}
+  .rag-val{font-size:28px}
+  .rag-lbl{font-size:9px}
+  .rag-card{padding:13px 10px}
+
+  /* Scope qty row */
+  .sqty-card{padding:12px 16px;min-width:150px}
+  .sqty-num{font-size:26px}
+  .sqty-lbl{font-size:13px}
+  .sqty-scope{font-size:11px}
+
+  /* Overall bar */
+  .obar-card{padding:16px 20px}
+  .obar-ttl{font-size:14px}
+  .obar-pct{font-size:14px}
+  .obar-sub{font-size:12px}
+  .pbar{height:8px}
+
+  /* Cards */
+  .card-head{padding:14px 18px}
+  .card-ttl{font-size:15px}
+  .card-body{padding:16px 18px}
+
+  /* Item rows */
+  .rag-item{padding:14px 16px;margin-bottom:10px}
+  .ri-name{font-size:19px}
+  .ri-meta{font-size:11px}
+  .ri-pct{font-size:13px}
+
+  /* Admin item rows */
+  .ai-row{padding:13px 18px;gap:12px}
+  .ai-name{font-size:16px}
+  .ai-meta{font-size:11px}
+
+  /* Tags */
+  .tag{font-size:12px;padding:3px 10px}
+
+  /* Buttons */
+  .btn{padding:13px 22px;font-size:15px;min-height:50px}
+  .btn-sm{padding:9px 15px;font-size:13px;min-height:38px}
+  .ibtn{width:38px;height:38px;font-size:15px}
+  .theme-btn{width:40px;height:40px;font-size:17px}
+
+  /* Forms */
+  .fi,.fs{font-size:15px;padding:13px 16px}
+  .search-inp{font-size:15px;padding:12px 18px 12px 44px}
+  .fl{font-size:12px}
+
+  /* Scope editor */
+  .sc-name-inp{font-size:18px}
+  .tg-name-inp{font-size:14px}
+  .st-inp{font-size:15px}
+
+  /* Sticky footer */
+  .det-ftr{max-width:720px;padding:14px 20px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+  .rem-pill{font-size:14px}
+
+  /* Modal sheet */
+  #modal-root .sheet{max-width:600px;padding:22px 22px;border-radius:20px 20px 0 0}
+  .modal-ttl{font-size:24px}
+
+  /* Super cards */
+  .sup-card{padding:16px 18px}
+  .perm-lbl{font-size:15px}
+  .perm-sub{font-size:12px}
+
+  /* Log rows */
+  .ll-row{padding:13px 18px;gap:14px}
+  .ll-name{font-size:16px}
+  .ll-device{font-size:12px}
+  .ll-browser{font-size:11px}
+  .ll-time{font-size:13px}
+  .ll-icon{font-size:20px;width:32px}
+
+  /* Notes */
+  .note-card{padding:15px 18px}
+  .nc-item-name{font-size:16px}
+  .nc-text{font-size:15px}
+
+  /* Activity */
+  .act-main{font-size:14px}
+  .act-sub{font-size:12px}
+
+  /* Main scroll padding */
+  .main-scroll{padding:16px 20px 100px}
+  .pb{padding:16px 20px 44px}
+  .items-list{padding:0 20px 100px}
+  .tech-hero{padding:16px 20px 12px}
+
+  /* Done banner */
+  .done-banner h3{font-size:26px}
+  .done-banner p{font-size:14px}
+
+  /* Toast */
+  .toast{font-size:14px;padding:11px 24px}
+
+  /* Detail rows */
+  .dt-lbl{font-size:15px}
+  .dt-by{font-size:11px}
+
+  /* Sec title */
+  .sec-ttl{font-size:13px}
+
+  /* Portal card */
+  .p-icon{width:56px;height:56px;font-size:26px}
+  .p-txt h3{font-size:23px}
+  .p-txt p{font-size:14px}
+}
+
+/* ── Desktop: 1080px+ ── */
+@media (min-width:1080px){
+  #app{max-width:1100px}
+  html,body{font-size:16px}
+
+  /* Nav */
+  .top-nav{min-height:62px;padding:12px 28px}
+  .nav-logo{font-size:24px}
+
+  /* Tabs */
+  .tab-nav{top:62px}
+  .tab{font-size:12px;padding:11px 20px;min-width:80px}
+  .tab .ti{font-size:20px}
+
+  /* Content padding */
+  .main-scroll{padding:20px 28px 100px}
+  .pb{padding:20px 28px 52px}
+  .items-list{padding:0 28px 100px}
+  .tech-hero{padding:18px 28px 14px}
+  .filter-row{flex-wrap:wrap;overflow:visible;padding:12px 28px}
+  .chart-scope-row{flex-wrap:wrap;overflow:visible;padding:12px 0}
+
+  /* RAG */
+  .rag-grid{gap:12px}
+  .rag-val{font-size:32px}
+  .rag-lbl{font-size:10px}
+  .rag-card{padding:15px 12px}
+
+  /* Items 2-col */
+  #dash-items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #dash-items .rag-item{margin-bottom:0}
+  #admin-items-list{display:grid;grid-template-columns:1fr 1fr;gap:0;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 4px var(--shadow)}
+  #admin-items-list .ai-row{border-radius:0;border-bottom:1px solid var(--bdr)}
+
+  /* Scope qty */
+  .sqty-row{flex-wrap:wrap;overflow:visible}
+  .sqty-card{flex:1 1 160px;min-width:160px}
+
+  /* Cards */
+  .card-head{padding:15px 22px}
+  .card-ttl{font-size:16px}
+  .card-body{padding:18px 22px}
+  .card{margin-bottom:14px}
+  .rag-item{padding:15px 18px}
+
+  /* Buttons */
+  .btn{padding:14px 26px;font-size:16px}
+  .btn-sm{padding:9px 16px;font-size:13px}
+
+  /* Sticky footer */
+  .det-ftr{max-width:1100px;left:50%;transform:translateX(-50%);padding:16px 28px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+
+  /* Modal — centered dialog */
+  #modal-root .overlay{align-items:center}
+  #modal-root .sheet{border-radius:20px;max-width:600px;max-height:85vh;padding:28px}
+
+  /* Logs */
+  .ll-row{padding:14px 22px}
+  .ll-name{font-size:17px}
+
+  /* Notes 2-col */
+  #notes-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #notes-list .note-card{margin-bottom:0}
+
+  /* Landing */
+  .land{padding:48px 40px}
+  .land-logo h1{font-size:72px}
+  .portal-cards{flex-direction:row;max-width:700px;gap:16px}
+  .portal-card{flex:1}
+
+  /* Login */
+  .login-box{max-width:480px}
+
+  /* Super */
+  .sup-card{padding:16px 18px}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="xlsx-input" accept=".xlsx,.xls,.csv" style="display:none">
+<script>
+/* ================================================================
+   SUPABASE CONFIG — paste your project URL and anon key below
+   Supabase schema (run once in SQL editor):
+
+   create table if not exists dctrack_root (
+     id text primary key,
+     data jsonb not null
+   );
+   create table if not exists dctrack_projects (
+     id text primary key,
+     data jsonb not null
+   );
+   alter table dctrack_root    enable row level security;
+   alter table dctrack_projects enable row level security;
+   create policy "public read"  on dctrack_root    for select using (true);
+   create policy "public write" on dctrack_root    for all    using (true);
+   create policy "public read"  on dctrack_projects for select using (true);
+   create policy "public write" on dctrack_projects for all    using (true);
+================================================================ */
+const CFG = {
+  sbUrl: 'https://zsvwyienthmfrvvsyxzx.supabase.co',
+  sbKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpzdnd5aWVudGhtZnJ2dnN5eHp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAxNjA3NjgsImV4cCI6MjA5NTczNjc2OH0.WVGmiYE0jsYqDCNY914Fy_DhWMWyE86js7_MWA2bPFk'
+};
+
+// ================================================================
+// DEFAULT PROJECT DATA  — dynamic timestamps so demo data is fresh
+// ================================================================
+function genDFLT() {
+  const now = Date.now();
+  const h = n => new Date(now - n*3600000).toISOString();
+  const d = n => new Date(now - n*86400000).toISOString();
+  return {
+    phases:[{id:'ph1',name:'Phase 1'},{id:'ph2',name:'Phase 2'}],
+    scopes:[
+      {id:'sc_ac',  name:'Access Control',colorClass:'sc-ac',  icon:'🔒',unitLabel:'Doors',   groups:[
+        {id:'tg_dc',   name:'Door Contact', subtasks:['Cable Pulled','DC Installed']},
+        {id:'tg_lock', name:'Lock',         subtasks:['Cable Pulled','Connected']},
+        {id:'tg_ri',   name:'Reader IN',    subtasks:['Cable 1 Pulled','Cable 2 Pulled','Connected','Terminated at ADP']},
+        {id:'tg_ro',   name:'Reader OUT',   subtasks:['Cable 1 Pulled','Cable 2 Pulled','Connected','Terminated at ADP']},
+        {id:'tg_adp',  name:'ADP',          subtasks:['Installed','Devices Terminated']},
+        {id:'tg_acphr',name:'ACP Home Runs',subtasks:['HR1 Pulled','HR1 Connected','HR2 Pulled','HR2 Connected']}
+      ]},
+      {id:'sc_cctv',name:'CCTV',  colorClass:'sc-cctv',icon:'📷',unitLabel:'Cameras',groups:[]},
+      {id:'sc_acp', name:'ACP',   colorClass:'sc-acp', icon:'⚡',unitLabel:'Panels', groups:[]},
+      {id:'sc_idf', name:'IDF',   colorClass:'sc-idf', icon:'🖧',unitLabel:'Racks',  groups:[]}
+    ],
+    items:[
+      {id:'door_001',name:'Door 001',scopeId:'sc_ac',phaseId:'ph1',location:'FL1 — Server Hall A'},
+      {id:'door_002',name:'Door 002',scopeId:'sc_ac',phaseId:'ph1',location:'FL1 — Server Hall A'},
+      {id:'door_003',name:'Door 003',scopeId:'sc_ac',phaseId:'ph1',location:'FL1 — NOC Room'},
+      {id:'door_004',name:'Door 004',scopeId:'sc_ac',phaseId:'ph2',location:'FL2 — Server Hall B'},
+      {id:'door_005',name:'Door 005',scopeId:'sc_ac',phaseId:'ph2',location:''}
+    ],
+    completions:{
+      'door_001||tg_dc||Cable Pulled':        {done:true,by:'Alex K.',  at:d(3)},
+      'door_001||tg_dc||DC Installed':        {done:true,by:'Alex K.',  at:d(3)},
+      'door_001||tg_lock||Cable Pulled':      {done:true,by:'Maria S.', at:d(2)},
+      'door_001||tg_lock||Connected':         {done:true,by:'Maria S.', at:d(2)},
+      'door_001||tg_ri||Cable 1 Pulled':      {done:true,by:'Alex K.',  at:d(2)},
+      'door_001||tg_ri||Cable 2 Pulled':      {done:true,by:'Alex K.',  at:d(2)},
+      'door_001||tg_ri||Connected':           {done:true,by:'Alex K.',  at:d(1)},
+      'door_001||tg_ri||Terminated at ADP':   {done:true,by:'Alex K.',  at:d(1)},
+      'door_001||tg_ro||Cable 1 Pulled':      {done:true,by:'Maria S.', at:d(1)},
+      'door_001||tg_ro||Cable 2 Pulled':      {done:true,by:'Maria S.', at:d(1)},
+      'door_001||tg_ro||Connected':           {done:true,by:'Maria S.', at:h(20)},
+      'door_001||tg_ro||Terminated at ADP':   {done:true,by:'Maria S.', at:h(18)},
+      'door_001||tg_adp||Installed':          {done:true,by:'Alex K.',  at:h(16)},
+      'door_001||tg_adp||Devices Terminated': {done:true,by:'Alex K.',  at:h(14)},
+      'door_001||tg_acphr||HR1 Pulled':       {done:true,by:'Maria S.', at:h(12)},
+      'door_001||tg_acphr||HR1 Connected':    {done:true,by:'Maria S.', at:h(10)},
+      'door_001||tg_acphr||HR2 Pulled':       {done:true,by:'Maria S.', at:h(8)},
+      'door_001||tg_acphr||HR2 Connected':    {done:true,by:'Maria S.', at:h(6)},
+      'door_002||tg_dc||Cable Pulled':        {done:true,by:'John T.',  at:d(2)},
+      'door_002||tg_dc||DC Installed':        {done:true,by:'John T.',  at:d(2)},
+      'door_002||tg_lock||Cable Pulled':      {done:true,by:'John T.',  at:d(1)},
+      'door_002||tg_ri||Cable 1 Pulled':      {done:true,by:'John T.',  at:h(18)},
+      'door_002||tg_ri||Cable 2 Pulled':      {done:true,by:'John T.',  at:h(16)},
+      'door_002||tg_adp||Installed':          {done:true,by:'John T.',  at:h(8)},
+      'door_003||tg_dc||Cable Pulled':        {done:true,by:'Sara L.',  at:h(6)},
+      'door_003||tg_lock||Cable Pulled':      {done:true,by:'Sara L.',  at:h(4)}
+    },
+    activity:[
+      {id:'a1',techName:'Sara L.', itemId:'door_003',itemName:'Door 003',groupName:'Lock',        subtaskName:'Cable Pulled',  action:'checked',timestamp:h(4)},
+      {id:'a2',techName:'Sara L.', itemId:'door_003',itemName:'Door 003',groupName:'Door Contact', subtaskName:'Cable Pulled',  action:'checked',timestamp:h(6)},
+      {id:'a3',techName:'John T.', itemId:'door_002',itemName:'Door 002',groupName:'ADP',          subtaskName:'Installed',     action:'checked',timestamp:h(8)},
+      {id:'a4',techName:'John T.', itemId:'door_002',itemName:'Door 002',groupName:'Reader IN',    subtaskName:'Cable 2 Pulled',action:'checked',timestamp:h(16)},
+      {id:'a5',techName:'Maria S.',itemId:'door_001',itemName:'Door 001',groupName:'ACP Home Runs',subtaskName:'HR2 Connected', action:'checked',timestamp:h(6)}
+    ],
+    notes:{}
+  };
+}
+
+// ================================================================
+// ROOT DEFAULT
+// ================================================================
+const ROOT_DFLT = {
+  appName:'DCTrack',
+  activeProjectId:'proj_default',
+  projects:[{id:'proj_default',name:'DataCenter Alpha',createdAt:new Date().toISOString()}],
+  adminUsers:[{id:'admin_1',username:'Admin',password:'Admin123',permissions:{addItems:true,deleteItems:true,import:true,editScopes:true,managePhases:true,viewActivity:true,viewNotes:true}}],
+  superUser:{username:'Admin',password:'Video123'},
+  techUsers:[],
+  loginLog:[],
+  generalLog:[]
+};
+
+// ================================================================
+// STATE
+// ================================================================
+const ROOT_KEY='dctrack_root';
+const projKey=id=>'dctrack_proj_'+id;
+let ROOT=null, SB=null;
+const S={
+  data:null, route:'landing', rParam:null,
+  adminTab:'dashboard', superTab:'projects', superLogsTab:'login', superUsersTab:'admin',
+  filterPhase:'all', filterScope:'all',
+  statusFilter:'all', chartScope:'all', sortItems:'date-desc', actSearch:'',
+  searchQ:'', notesSearch:'',
+  importRows:null, saveTimer:null,
+  logoClicks:0, logoTimer:null
+};
+
+// ================================================================
+// THEME
+// ================================================================
+function getTheme(){return localStorage.getItem('dct_theme')||'light'}
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);localStorage.setItem('dct_theme',t)}
+function toggleTheme(){applyTheme(getTheme()==='dark'?'light':'dark');render()}
+function themeIcon(){return getTheme()==='dark'?'☀️':'🌙'}
+
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function genPassword(){
+  const c='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#';
+  let p='';for(let i=0;i<10;i++)p+=c[Math.floor(Math.random()*c.length)];
+  return p;
+}
+
+// ================================================================
+// SUPABASE — init, load, save, realtime
+// ================================================================
+const SB_ROOT_ID    = 'root';
+let   _realtimeChannel = null;
+let   _savingOwnChange = false; // suppress self-triggered realtime reloads
+
+function sbInit() {
+  if (!CFG.sbUrl || !CFG.sbKey ||
+      CFG.sbUrl === 'YOUR_SUPABASE_URL' ||
+      CFG.sbKey === 'YOUR_SUPABASE_ANON_KEY') return;
+  try { SB = window.supabase?.createClient(CFG.sbUrl, CFG.sbKey); } catch(e) {}
+}
+
+// Subscribe to realtime changes on both tables; silently re-render on update
+function sbSubscribe() {
+  if (!SB) return;
+  if (_realtimeChannel) { SB.removeChannel(_realtimeChannel); _realtimeChannel = null; }
+  _realtimeChannel = SB.channel('dctrack-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'dctrack_root' },
+      async () => {
+        if (_savingOwnChange) return;
+        await loadRoot();
+        render();
+      })
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'dctrack_projects' },
+      async (payload) => {
+        if (_savingOwnChange) return;
+        // Only reload if the changed row is the active project
+        if (payload.new?.id === ROOT?.activeProjectId || payload.old?.id === ROOT?.activeProjectId) {
+          await loadProjectData();
+          render();
+        }
+      })
+    .subscribe();
+}
+
+// ── ROOT (app config, users, projects list) ──────────────────────
+async function loadRoot() {
+  if (!SB) { _loadRootLocal(); return; }
+  try {
+    const { data, error } = await SB.from('dctrack_root').select('data').eq('id', SB_ROOT_ID).single();
+    if (error || !data) { _loadRootLocal(); return; }
+    ROOT = data.data;
+    if (!ROOT.superUser)               ROOT.superUser = { username:'Admin', password:'Video123' };
+    if (!ROOT.adminUsers[0].permissions.viewNotes) ROOT.adminUsers[0].permissions.viewNotes = true;
+    if (!ROOT.loginLog)   ROOT.loginLog   = [];
+    if (!ROOT.generalLog) ROOT.generalLog = [];
+    if (!ROOT.techUsers)  ROOT.techUsers  = [];
+  } catch(e) { _loadRootLocal(); }
+}
+function _loadRootLocal() {
+  try { const r = localStorage.getItem(ROOT_KEY); ROOT = r ? JSON.parse(r) : clone(ROOT_DFLT);
+    if (!ROOT.superUser) ROOT.superUser = { username:'Admin', password:'Video123' };
+    if (!ROOT.adminUsers[0].permissions.viewNotes) ROOT.adminUsers[0].permissions.viewNotes = true;
+    if (!ROOT.loginLog)   ROOT.loginLog   = [];
+    if (!ROOT.generalLog) ROOT.generalLog = [];
+    if (!ROOT.techUsers)  ROOT.techUsers  = [];
+  } catch(e) { ROOT = clone(ROOT_DFLT); }
+}
+
+async function saveRoot() {
+  localStorage.setItem(ROOT_KEY, JSON.stringify(ROOT)); // keep local copy in sync
+  if (!SB) return;
+  _savingOwnChange = true;
+  try {
+    await SB.from('dctrack_root').upsert({ id: SB_ROOT_ID, data: ROOT }, { onConflict: 'id' });
+  } catch(e) {}
+  setTimeout(() => { _savingOwnChange = false; }, 800);
+}
+
+// ── PROJECT DATA ─────────────────────────────────────────────────
+async function loadProjectData() {
+  const id  = ROOT.activeProjectId;
+  const key = projKey(id);
+  if (!SB) { _loadProjectLocal(id, key); return; }
+  try {
+    const { data, error } = await SB.from('dctrack_projects').select('data').eq('id', id).single();
+    if (error || !data) { _loadProjectLocal(id, key); return; }
+    S.data = data.data;
+    ['completions','activity','notes'].forEach(k => { if (!S.data[k]) S.data[k] = {}; });
+  } catch(e) { _loadProjectLocal(id, key); }
+}
+function _loadProjectLocal(id, key) {
+  try { const r = localStorage.getItem(key); S.data = r ? JSON.parse(r) : genDFLT();
+    ['completions','activity','notes'].forEach(k => { if (!S.data[k]) S.data[k] = {}; });
+  } catch(e) { S.data = genDFLT(); }
+}
+
+async function saveData() {
+  const id  = ROOT.activeProjectId;
+  const key = projKey(id);
+  localStorage.setItem(key, JSON.stringify(S.data)); // keep local copy in sync
+  if (!SB) return;
+  _savingOwnChange = true;
+  try {
+    await SB.from('dctrack_projects').upsert({ id, data: S.data }, { onConflict: 'id' });
+  } catch(e) {}
+  setTimeout(() => { _savingOwnChange = false; }, 800);
+}
+
+// ================================================================
+// SESSION
+// ================================================================
+function getSess(){try{return JSON.parse(sessionStorage.getItem('dct_s')||'null')}catch(e){return null}}
+function setSess(role,name,adminId,techId){sessionStorage.setItem('dct_s',JSON.stringify({role,name,adminId:adminId||null,techId:techId||null,at:Date.now()}))}
+function clrSess(){sessionStorage.removeItem('dct_s')}
+function can(perm){
+  const sess=getSess();if(!sess)return false;if(sess.role==='super')return true;if(sess.role!=='admin')return false;
+  const u=ROOT.adminUsers.find(u=>u.id===sess.adminId);return u?.permissions?.[perm]!==false;
+}
+
+// ================================================================
+// HELPERS
+// ================================================================
+function esc(s){if(s==null)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function gid(p){return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function appName(){return ROOT?.appName||'DCTrack'}
+function formatDate(ts){
+  if(!ts)return'';
+  const dt=new Date(ts);
+  const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return`${dt.getDate()} ${mo[dt.getMonth()]} ${dt.getFullYear()}, ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`
+}
+function timeAgo(ts){
+  if(!ts)return'';const d=(Date.now()-new Date(ts).getTime())/1000;
+  if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';
+  if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago';
+}
+function nextItemId(){
+  let max=0;
+  for(const it of S.data.items){const m=it.id.match(/(\d+)/);if(m)max=Math.max(max,parseInt(m[1]))}
+  return'item_'+String(max+1).padStart(3,'0');
+}
+
+// ================================================================
+// PROGRESS
+// ================================================================
+function isDone(iid,gid2,st){const c=S.data.completions[`${iid}||${gid2}||${st}`];return!!(c&&c.done)}
+function gProg(iid,group){const t=group.subtasks.length,d=group.subtasks.filter(st=>isDone(iid,group.id,st)).length;return{done:d,total:t}}
+function iProg(iid){
+  const item=S.data.items.find(i=>i.id===iid);if(!item)return{done:0,total:0,pct:0};
+  const sc=S.data.scopes.find(s=>s.id===item.scopeId);if(!sc||!sc.groups)return{done:0,total:0,pct:0};
+  let done=0,total=0;for(const g of sc.groups){const p=gProg(iid,g);done+=p.done;total+=p.total}
+  return{done,total,pct:total>0?Math.round(done/total*100):0}
+}
+function filteredProg(items){let d=0,t=0;for(const it of items){const p=iProg(it.id);d+=p.done;t+=p.total}return{done:d,total:t,pct:t>0?Math.round(d/t*100):0}}
+function ragClass(pct){return pct===0?'ri-red':pct===100?'ri-grn':'ri-amb'}
+function ragDot(pct){return pct===0?'r':pct===100?'g':'a'}
+
+// ================================================================
+// ACTIVITY
+// ================================================================
+function addAct(e){e.id=gid('a');e.timestamp=new Date().toISOString();S.data.activity.unshift(e);if(S.data.activity.length>200)S.data.activity.splice(200)}
+
+// ================================================================
+// ROUTING
+// ================================================================
+function nav(r){window.location.hash=r}
+function handleRoute(){
+  const hash=window.location.hash.replace(/^#/,'')||'landing';
+  const parts=hash.split('/');S.route=parts[0];S.rParam=parts.slice(1).join('/')||null;
+  const sess=getSess();
+  if(S.route==='admin'&&(!sess||sess.role!=='admin')){nav('admin-login');return}
+  if(S.route==='tech'&&(!sess||sess.role!=='tech')){nav('tech-login');return}
+  if(S.route==='tech'&&sess&&sess.role==='tech'){const tu=ROOT.techUsers?.find(u=>u.id===sess.techId);if(!tu||tu.active===false){clrSess();nav('tech-login');return}}
+  if(S.route==='tech-change-pass'&&(!sess||sess.role!=='tech')){nav('tech-login');return}
+  if(S.route==='super'&&(!sess||sess.role!=='super')) {nav('super-login');return}
+  if(S.route==='landing'&&sess){nav(sess.role==='admin'?'admin':sess.role==='super'?'super':'tech');return}
+  render()
+}
+
+// ================================================================
+// MODAL & TOAST
+// ================================================================
+function showModal(html){document.getElementById('modal-root').innerHTML=`<div class="overlay" id="modal-overlay">${html}</div>`}
+function hideModal(){document.getElementById('modal-root').innerHTML='';S.importRows=null}
+function toast(msg,color){const t=document.getElementById('toast');t.textContent=msg;t.style.background=color==='red'?'#DC2626':color==='prp'?'#7C3AED':'#16A34A';t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
+function confirmModal(msg,onYes){
+  showModal(`<div class="sheet"><div class="modal-handle"></div>
+    <div style="font-family:var(--fh);font-size:20px;font-weight:700;margin-bottom:10px">Confirm Delete</div>
+    <p style="color:var(--mut);font-size:14px;margin-bottom:20px">${esc(msg)}</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button class="btn btn-g" data-a="modal-cancel">Cancel</button>
+      <button class="btn btn-d" id="mc-yes">Delete</button>
+    </div></div>`);
+  document.getElementById('mc-yes').onclick=()=>{hideModal();onYes()};
+}
+function showChangePassModal(ui){
+  showModal(`<div class="sheet"><div class="modal-handle"></div>
+    <div class="modal-ttl">🔑 Change Password</div>
+    <p style="font-size:14px;color:var(--mut);margin-bottom:16px">Admin: <b>${esc(ROOT.adminUsers[ui].username)}</b></p>
+    <div class="fg"><label class="fl">New Password</label><input class="fi sf" id="new-pass-inp" type="password" placeholder="Enter new password"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">
+      <button class="btn btn-g" data-a="modal-cancel">Cancel</button>
+      <button class="btn btn-p" data-a="confirm-change-pass" data-ui="${ui}">Update</button>
+    </div></div>`);
+  setTimeout(()=>document.getElementById('new-pass-inp')?.focus(),100);
+}
+function showNoteModal(itemId,groupId,subtask,groupName){
+  const key=`${itemId}||${groupId}||${subtask}`;
+  const existing=S.data.notes?.[key];
+  const sess=getSess();
+  showModal(`<div class="sheet"><div class="modal-handle"></div>
+    <div class="modal-ttl">📝 Note</div>
+    <div style="font-size:12px;color:var(--mut);margin-bottom:14px">${esc(groupName)} → ${esc(subtask)}</div>
+    <div class="fg"><label class="fl">Note</label>
+      <textarea class="fi" id="note-area" rows="4" style="resize:none;min-height:90px;line-height:1.5" placeholder="Add your note here…">${esc(existing?.text||'')}</textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:${existing?'1fr 1fr 1fr':'1fr 1fr'};gap:10px;margin-top:4px">
+      <button class="btn btn-g" data-a="modal-cancel">Cancel</button>
+      ${existing?`<button class="btn btn-d" data-a="delete-note" data-key="${key}">Delete</button>`:''}
+      <button class="btn btn-b" data-a="save-note" data-key="${key}" data-by="${esc(sess?.name||'Unknown')}">Save</button>
+    </div></div>`);
+  setTimeout(()=>document.getElementById('note-area')?.focus(),100);
+}
+function showItemDetailModal(itemId){
+  const item=S.data.items.find(i=>i.id===itemId);if(!item)return;
+  const sc=S.data.scopes.find(s=>s.id===item.scopeId),p=iProg(itemId),rem=p.total-p.done;
+  let groupsHTML='';
+  if(sc&&sc.groups){
+    for(const g of sc.groups){
+      const gp=gProg(itemId,g);
+      const unc=g.subtasks.filter(st=>!isDone(itemId,g.id,st));
+      const chk=g.subtasks.filter(st=> isDone(itemId,g.id,st));
+      groupsHTML+=`<div class="detail-group"><div class="dg-head"><span class="dg-name">${esc(g.name)}</span><span class="dg-count" style="color:${gp.done===gp.total?'var(--grn)':'var(--mut)'}">${gp.done}/${gp.total}</span></div>`;
+      if(unc.length){groupsHTML+=`<div style="font-family:var(--fh);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin:6px 0 4px">☐ Remaining (${unc.length})</div>`;for(const st of unc)groupsHTML+=`<div class="dt-row"><span class="dt-ico">☐</span><div><div class="dt-lbl">${esc(st)}</div></div></div>`}
+      if(chk.length){groupsHTML+=`<div style="font-family:var(--fh);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--grn);margin:8px 0 4px">✓ Completed (${chk.length})</div>`;for(const st of chk){const comp=S.data.completions[`${itemId}||${g.id}||${st}`];groupsHTML+=`<div class="dt-row"><span class="dt-ico" style="color:var(--grn)">✅</span><div><div class="dt-lbl" style="color:var(--mut);text-decoration:line-through">${esc(st)}</div>${comp?`<div class="dt-by">${esc(comp.by)} · ${formatDate(comp.at)}</div>`:''}</div></div>`}}
+      groupsHTML+='</div>';
+    }
+  }else{groupsHTML='<p style="color:var(--mut)">No task template assigned.</p>'}
+  showModal(`<div class="sheet"><div class="modal-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div style="flex:1;min-width:0"><div style="font-family:var(--fh);font-size:24px;font-weight:700">${esc(item.name)}</div>${item.location?`<div style="font-size:12px;color:var(--mut)">📍 ${esc(item.location)}</div>`:''}</div>
+      <span style="font-family:var(--fm);font-size:20px;color:${p.pct===100?'var(--grn)':'var(--amb)'};margin-left:10px">${p.pct}%</span>
+    </div>
+    <div style="margin-bottom:6px"><div class="pbar"><div class="pbar-fill ${p.pct===100?'done':''}" style="width:${p.pct}%"></div></div></div>
+    <div style="display:flex;justify-content:space-between;font-family:var(--fm);font-size:11px;color:var(--mut);margin-bottom:16px">
+      <span style="color:var(--grn)">✓ ${p.done} completed</span><span style="color:var(--red)">☐ ${rem} remaining</span>
+    </div>
+    ${groupsHTML}</div>`);
+}
+
+// ================================================================
+// RENDER DISPATCHER
+// ================================================================
+function render(){
+  hideModal();
+  const app=document.getElementById('app');
+  const pt=document.getElementById('page-title');if(pt)pt.textContent=appName();
+  switch(S.route){
+    case 'super-login': app.innerHTML=rSuperLogin(); break;
+    case 'super':       app.innerHTML=rSuper();      break;
+    case 'admin-login': app.innerHTML=rAdminLogin(); break;
+    case 'admin':       app.innerHTML=rAdmin();      break;
+    case 'tech-login':  app.innerHTML=rTechLogin();  break;
+    case 'tech-change-pass': app.innerHTML=rTechChangePass(S.rParam==='forced'); break;
+    case 'tech':
+      if(S.rParam?.startsWith('item/'))app.innerHTML=rTechItem(S.rParam.slice(5));
+      else app.innerHTML=rTechHome();
+      break;
+    default: app.innerHTML=rLanding();
+  }
+}
+
+// ================================================================
+// LANDING — 5-click secret on logo
+// ================================================================
+function rLanding(){
+  return`<div class="land">
+    <div class="land-grid"></div><div class="land-glow"></div>
+    <div style="position:absolute;top:16px;right:16px"><button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button></div>
+    <div class="land-logo" data-a="logo-click">
+      <h1>${esc(appName())}</h1>
+      <p>Project Progress Tracker</p>
+    </div>
+    <div class="portal-cards">
+      <div class="portal-card admin" data-a="goto" data-r="admin-login">
+        <div class="p-icon">🛡️</div>
+        <div class="p-txt"><h3>Admin Portal</h3><p>Dashboard, scopes &amp; monitoring</p></div>
+        <span class="p-arr">›</span>
+      </div>
+      <div class="portal-card tech" data-a="goto" data-r="tech-login">
+        <div class="p-icon">🔧</div>
+        <div class="p-txt"><h3>Field Operations</h3><p>Log installation progress</p></div>
+        <span class="p-arr">›</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// SUPER LOGIN
+// ================================================================
+function rSuperLogin(){
+  return`<div class="login-pg s-bg">
+    <div style="position:absolute;top:16px;right:16px"><button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button></div>
+    <div class="login-box">
+      <div class="login-back" data-a="goto" data-r="landing">← Back</div>
+      <div class="login-hdr"><div class="l-ico s">👑</div><h2 style="color:var(--prp)">System Access</h2><p>Super administrator</p></div>
+      <div class="login-form">
+        <div class="l-err" id="super-err">Incorrect credentials.</div>
+        <div class="fg"><label class="fl">Username</label><input class="fi sf" id="su-user" placeholder="Username" autocomplete="username"></div>
+        <div class="fg"><label class="fl">Password</label><input class="fi sf" id="su-pass" type="password" placeholder="Password"></div>
+        <button class="btn btn-p btn-f" data-a="super-login">Access System</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// SUPER PORTAL
+// ================================================================
+function rSuper(){
+  const tabs=[{id:'projects',ti:'🗂',lb:'Projects'},{id:'users',ti:'👥',lb:'Users'},{id:'appcfg',ti:'⚙️',lb:'Settings'},{id:'logs',ti:'📋',lb:'Logs'}];
+  return`<div class="top-nav">
+    <div class="nav-logo sp">Project <span style="color:var(--txt)">Tracking System</span></div>
+    <div class="user-badge"><div class="u-dot s"></div><span class="u-name">Super Admin</span></div>
+    <button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button>
+    <button class="logout-btn" data-a="logout">Exit</button>
+  </div>
+  <div class="tab-nav">${tabs.map(t=>`<div class="tab ${S.superTab===t.id?'on sp':''}" data-a="super-tab" data-t="${t.id}"><span class="ti">${t.ti}</span>${t.lb}</div>`).join('')}</div>
+  <div id="super-body">
+    ${S.superTab==='projects' ?rSuperProjects():''}
+    ${S.superTab==='users'    ?(()=>{try{return rSuperUsers()}catch(e){return`<div class="pb"><div class="empty"><div class="ei">⚠️</div><h3>Error</h3><p>${e.message}</p></div></div>`}})():''}
+    ${S.superTab==='appcfg'   ?(()=>{try{return rSuperAppCfg()}catch(e){return`<div class="pb"><div class="empty"><div class="ei">⚠️</div><h3>Error</h3><p>${e.message}</p></div></div>`}})():''}
+    ${S.superTab==='logs'     ?(()=>{try{return rLogs()}catch(e){return`<div class="pb"><div class="empty"><div class="ei">⚠️</div><h3>Error</h3><p>${e.message}</p></div></div>`}})():''}
+  </div>`;
+}
+
+function rSuperProjects(){
+  const projs=ROOT.projects;
+  return`<div class="pb">
+    <div class="card">
+      <div class="card-head"><span class="card-ttl">New Project</span></div>
+      <div class="card-body">
+        <div class="fg"><label class="fl">Project Name</label><input class="fi sf" id="np-name" placeholder="e.g. Datacenter Beta"></div>
+        <button class="btn btn-p btn-f" data-a="create-project">+ Create Project</button>
+      </div>
+    </div>
+    <div class="sec-head"><span class="sec-ttl">${projs.length} project${projs.length!==1?'s':''}</span></div>
+    ${projs.map(p=>`
+      <div class="sup-card ${p.id===ROOT.activeProjectId?'active-proj':''}">
+        <div style="margin-bottom:10px">
+          <div class="fg" style="margin-bottom:6px">
+            <label class="fl">Project Name</label>
+            <input class="fi sf" value="${esc(p.name)}" data-a="edit-proj-name" data-id="${p.id}" placeholder="Project name">
+          </div>
+          <div style="font-family:var(--fm);font-size:10px;color:var(--mut)">${p.id}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${p.id!==ROOT.activeProjectId?`<button class="btn btn-p btn-sm" data-a="switch-proj" data-id="${p.id}">Set Active</button>`:'<span style="font-family:var(--fm);font-size:11px;color:var(--prp)">● Active Project</span>'}
+          <button class="ibtn" data-a="del-project" data-id="${p.id}" ${ROOT.projects.length<=1?'disabled style="opacity:.4"':''}>🗑</button>
+        </div>
+      </div>`).join('')}
+  </div>`;
+}
+
+function rSuperUsers(){
+  const chips=[{id:'admin',lb:'🛡️ Admin'},{id:'tech',lb:'🔧 Field Tech'}];
+  return`<div class="pb">
+    <div class="ll-subtab-nav" style="margin-bottom:14px">
+      ${chips.map(c=>`<div class="ll-subtab ${S.superUsersTab===c.id?'on':''}" data-a="super-users-tab" data-t="${c.id}">${c.lb}</div>`).join('')}
+    </div>
+    ${S.superUsersTab==='admin'  ? rSuperAdminUsers() : ''}
+    ${S.superUsersTab==='tech'   ? rTechUsersSection(true) : ''}
+  </div>`;
+}
+
+function rSuperAdminUsers(){
+  const users=ROOT.adminUsers||[];
+  const perms=[
+    {key:'addItems',    label:'Add Items',        sub:'Can create new items'},
+    {key:'deleteItems', label:'Delete Items',      sub:'Can remove items'},
+    {key:'import',      label:'Import Excel',      sub:'Can bulk import from file'},
+    {key:'editScopes',  label:'Edit Scopes',       sub:'Can manage task templates'},
+    {key:'managePhases',label:'Manage Phases',     sub:'Can add/edit/delete phases'},
+    {key:'viewActivity',label:'View Activity Log', sub:'Can see technician log'},
+    {key:'viewNotes',   label:'View Notes',        sub:'Can see subtask notes'}
+  ];
+  return`
+    <div class="card">
+      <div class="card-head"><span class="card-ttl">New Admin User</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="fg"><label class="fl">Username</label><input class="fi sf" id="nu-user" placeholder="Username"></div>
+          <div class="fg"><label class="fl">Password</label><input class="fi sf" id="nu-pass" type="password" placeholder="Password"></div>
+        </div>
+        <button class="btn btn-p btn-f" data-a="create-admin">+ Create Admin User</button>
+      </div>
+    </div>
+    ${!users.length?`<div class="empty"><div class="ei">🛡️</div><h3>No admin users</h3></div>`:
+    users.map((u,ui)=>`
+      <div class="card">
+        <div class="card-head">
+          <div><div style="font-family:var(--fh);font-size:16px;font-weight:700">${esc(u.username)}</div><div style="font-family:var(--fm);font-size:10px;color:var(--mut)">${u.id}</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="ibtn e" data-a="change-admin-pass" data-ui="${ui}" title="Change password">🔑</button>
+            <button class="ibtn" data-a="del-admin" data-ui="${ui}">🗑</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding:0 14px">
+          ${perms.map(perm=>`
+            <div class="perm-row">
+              <div><div class="perm-lbl">${perm.label}</div><div class="perm-sub">${perm.sub}</div></div>
+              <div class="toggle ${u.permissions?.[perm.key]!==false?'on':''}" data-a="toggle-perm" data-ui="${ui}" data-perm="${perm.key}"></div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('')}`;
+}
+
+function rTechUsersSection(showCreatedBy){
+  const tus=ROOT.techUsers||[];
+  return`
+    <div class="card" style="margin-top:14px">
+      <div class="card-head"><span class="card-ttl">Tech Users</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fg"><label class="fl">First Name</label><input class="fi sf" id="nt-first" placeholder="First name"></div>
+          <div class="fg"><label class="fl">Last Name</label><input class="fi sf" id="nt-last" placeholder="Last name"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div class="fg"><label class="fl">Username</label><input class="fi sf" id="nt-user" placeholder="Username"></div>
+          <div class="fg" style="display:flex;flex-direction:column;justify-content:flex-end">
+            <button class="btn btn-p btn-f" data-a="create-tech">+ Add Tech</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    ${!tus.length
+      ?`<div class="empty" style="padding:20px"><div class="ei">🔧</div><h3>No tech users</h3><p>Add field technicians above.</p></div>`
+      :tus.map((tu,ti)=>`
+      <div class="sup-card" style="border-left-color:var(--blu)">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px">
+          <div>
+            <div style="font-family:var(--fh);font-size:16px;font-weight:700">${esc(tu.firstName)} ${esc(tu.lastName)}</div>
+            <div style="font-family:var(--fm);font-size:11px;color:var(--mut)">@${esc(tu.username)}</div>
+            ${showCreatedBy&&tu.createdBy?`<div style="font-family:var(--fm);font-size:10px;color:var(--dim);margin-top:2px">Created by ${esc(tu.createdBy)} · ${tu.createdAt?new Date(tu.createdAt).toLocaleDateString('en-GB'):''}</div>`:''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+            <div class="toggle ${tu.active!==false?'on':''}" data-a="toggle-tech-active" data-ti="${ti}" title="${tu.active!==false?'Active — click to deactivate':'Inactive — click to activate'}"></div>
+            <button class="ibtn e" data-a="reset-tech-pass" data-ti="${ti}" title="Reset password">🔑</button>
+            <button class="ibtn" data-a="del-tech" data-ti="${ti}">🗑</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <span style="font-family:var(--fm);font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid ${tu.active!==false?'var(--grn)':'var(--red)'};color:${tu.active!==false?'var(--grn)':'var(--red)'};background:${tu.active!==false?'var(--grn-d)':'var(--red-d)'}">${tu.active!==false?'● Active':'● Inactive'}</span>
+          ${tu.mustChangePassword?`<span style="font-family:var(--fm);font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid var(--amb);color:var(--amb);background:var(--amb-d)">⚠ Must change password</span>`:''}
+        </div>
+      </div>`).join('')}
+  `;
+}
+
+function rSuperAppCfg(){
+  return`<div class="pb">
+    <div class="card">
+      <div class="card-head"><span class="card-ttl">App Settings</span></div>
+      <div class="card-body">
+        <div class="fg"><label class="fl">Application Name</label><input class="fi sf" id="app-name-inp" value="${esc(ROOT.appName)}" placeholder="e.g. SiteTrack"></div>
+        <p style="font-size:12px;color:var(--mut);margin-bottom:14px">Shown on the login screen and throughout the app.</p>
+        <button class="btn btn-p btn-f" data-a="save-app-name">Save Name</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-ttl">Change Super Password</span></div>
+      <div class="card-body">
+        <div class="fg"><label class="fl">New Password</label><input class="fi sf" id="su-new-pass" type="password" placeholder="New password"></div>
+        <button class="btn btn-p btn-f" data-a="change-super-pass">Update Password</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="card-ttl" style="color:var(--red)">Danger Zone</span></div>
+      <div class="card-body">
+        <button class="btn btn-d btn-f" data-a="factory-reset">Factory Reset — Clear All Data</button>
+        <p style="font-size:12px;color:var(--mut);text-align:center;margin-top:8px">Removes all projects, users and data permanently.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// ADMIN LOGIN
+// ================================================================
+function rAdminLogin(){
+  return`<div class="login-pg a-bg">
+    <div style="position:absolute;top:16px;right:16px"><button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button></div>
+    <div class="login-box">
+      <div class="login-back" data-a="goto" data-r="landing">← Back</div>
+      <div class="login-hdr"><div class="l-ico a">🛡️</div><h2>Admin Access</h2><p>Enter your credentials</p></div>
+      <div class="login-form">
+        <div class="l-err" id="admin-err">Incorrect username or password.</div>
+        <div class="fg"><label class="fl">Username</label><input class="fi" id="admin-user" placeholder="Username" autocomplete="username"></div>
+        <div class="fg"><label class="fl">Password</label><input class="fi" id="admin-pass" type="password" placeholder="Password"></div>
+        <button class="btn btn-a btn-f" data-a="admin-login">Login</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// ADMIN PORTAL
+// ================================================================
+function rAdmin(){
+  const sess=getSess();
+  const allTabs=[
+    {id:'dashboard',ti:'📊',lb:'Dash',   always:true},
+    {id:'chart',    ti:'📈',lb:'Chart',  always:true},
+    {id:'notes',    ti:'📝',lb:'Notes',  perm:'viewNotes'},
+    {id:'items',    ti:'📋',lb:'Items',  always:true},
+    {id:'scopes',   ti:'🔧',lb:'Scopes', perm:'editScopes'},
+    {id:'activity', ti:'📡',lb:'Log',    perm:'viewActivity'},
+    {id:'settings', ti:'⚙️',lb:'Config', perm:'managePhases'}
+  ];
+  const tabs=allTabs.filter(t=>t.always||can(t.perm));
+  if(!tabs.find(t=>t.id===S.adminTab))S.adminTab='dashboard';
+  return`<div class="top-nav">
+    <div class="nav-logo">${esc(appName())}</div>
+    <div class="user-badge"><div class="u-dot a"></div><span class="u-name">${esc(sess?.name||'Admin')}</span></div>
+    <button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button>
+    <button class="logout-btn" data-a="logout">Exit</button>
+  </div>
+  <div class="tab-nav">${tabs.map(t=>`<div class="tab ${S.adminTab===t.id?'on':''}" data-a="atab" data-t="${t.id}"><span class="ti">${t.ti}</span>${t.lb}</div>`).join('')}</div>
+  <div id="admin-body">
+    ${S.adminTab==='dashboard'?rDash()    :''}
+    ${S.adminTab==='items'    ?rItems()   :''}
+    ${S.adminTab==='scopes'   ?rScopes()  :''}
+    ${S.adminTab==='chart'    ?rChart()   :''}
+    ${S.adminTab==='notes'    ?rNotes()   :''}
+    ${S.adminTab==='activity' ?rActivity():''}
+    ${S.adminTab==='settings' ?rSettings():''}
+  </div>`;
+}
+
+// ── Filtered items ──
+function getFiltered(){
+  const q=(S.searchQ||'').toLowerCase();
+  let items=S.data.items.filter(it=>{
+    if(S.filterPhase!=='all'&&it.phaseId!==S.filterPhase)return false;
+    if(S.filterScope!=='all'&&it.scopeId!==S.filterScope)return false;
+    if(q&&!it.name.toLowerCase().includes(q)&&!it.id.includes(q)&&!(it.location||'').toLowerCase().includes(q))return false;
+    const pct=iProg(it.id).pct;
+    if(S.statusFilter==='red'&&pct!==0)return false;
+    if(S.statusFilter==='amb'&&(pct===0||pct===100))return false;
+    if(S.statusFilter==='grn'&&pct!==100)return false;
+    return true;
+  });
+  const scMap={};for(const sc of S.data.scopes)scMap[sc.id]=sc;
+  switch(S.sortItems){
+    case 'name-asc':  items.sort((a,b)=>a.name.localeCompare(b.name));break;
+    case 'name-desc': items.sort((a,b)=>b.name.localeCompare(a.name));break;
+    case 'status-done': items.sort((a,b)=>iProg(b.id).pct-iProg(a.id).pct);break;
+    case 'status-pend': items.sort((a,b)=>iProg(a.id).pct-iProg(b.id).pct);break;
+    case 'scope':     items.sort((a,b)=>(scMap[a.scopeId]?.name||'').localeCompare(scMap[b.scopeId]?.name||''));break;
+    case 'date-asc':  items.sort((a,b)=>a.id.localeCompare(b.id));break;
+    case 'date-desc': items.sort((a,b)=>b.id.localeCompare(a.id));break;
+  }
+  return items;
+}
+
+// ── Filter rows HTML (with ids for partial update) ──
+function filterRowsHTML(prefix){
+  const d=S.data,pfx=prefix||'f';
+  return`<div class="filter-row" id="${pfx}-phase">
+    <div class="chip ${S.filterPhase==='all'?'on':''}" data-a="fp" data-v="all">All Phases</div>
+    ${d.phases.map(ph=>`<div class="chip ${S.filterPhase===ph.id?'on':''}" data-a="fp" data-v="${ph.id}">${esc(ph.name)}</div>`).join('')}
+  </div>
+  <div class="filter-row" id="${pfx}-scope" style="padding-top:0">
+    <div class="chip ${S.filterScope==='all'?'on':''}" data-a="fs2" data-v="all">All Scopes</div>
+    ${d.scopes.map(sc=>`<div class="chip ${S.filterScope===sc.id?'on':''}" data-a="fs2" data-v="${sc.id}">${sc.icon} ${esc(sc.name)}</div>`).join('')}
+  </div>`;
+}
+
+// ── Scope quantity row ──
+function scopeQtyHTML(){
+  const d=S.data;
+  const scopes=S.filterScope==='all'?d.scopes:d.scopes.filter(s=>s.id===S.filterScope);
+  return`<div class="sqty-row">
+    ${scopes.map(sc=>{
+      const items=d.items.filter(i=>i.scopeId===sc.id&&(S.filterPhase==='all'||i.phaseId===S.filterPhase));
+      const p=filteredProg(items);
+      const unit=sc.unitLabel||'items';
+      return`<div class="sqty-card">
+        <div style="font-size:22px">${sc.icon}</div>
+        <div>
+          <div class="sqty-num" style="color:${p.pct===100?'var(--grn)':p.pct>0?'var(--amb)':'var(--red)'}">${items.length}</div>
+          <div class="sqty-lbl">${esc(unit)}</div>
+          <div class="sqty-scope">${esc(sc.name)} · ${p.pct}%</div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+// ── Dashboard stats block ──
+function dashStatsHTML(items){
+  const p=filteredProg(items);
+  let red=0,amb=0,grn=0;
+  for(const it of items){const pct=iProg(it.id).pct;if(pct===0)red++;else if(pct===100)grn++;else amb++;}
+  const sf=S.statusFilter;
+  return`<div id="dash-stats">
+    <div class="rag-grid">
+      <div class="rag-card rc-tot ${sf==='all'?'selected':''}" data-a="sf" data-v="all"><span class="rag-val">${items.length}</span><div class="rag-lbl">Total</div></div>
+      <div class="rag-card rc-red ${sf==='red'?'selected':''}" data-a="sf" data-v="red"><span class="rag-val">${red}</span><div class="rag-lbl">Not Started</div></div>
+      <div class="rag-card rc-amb ${sf==='amb'?'selected':''}" data-a="sf" data-v="amb"><span class="rag-val">${amb}</span><div class="rag-lbl">In Progress</div></div>
+      <div class="rag-card rc-grn ${sf==='grn'?'selected':''}" data-a="sf" data-v="grn"><span class="rag-val">${grn}</span><div class="rag-lbl">Complete</div></div>
+    </div>
+    <div class="obar-card">
+      <div class="obar-row">
+        <span class="obar-ttl">${sf!=='all'?'Filtered':'Overall'} Progress</span>
+        <span class="obar-pct ${p.pct===100?'done':''}">${p.pct}%</span>
+      </div>
+      <div class="pbar"><div class="pbar-fill ${p.pct===100?'done':''}" style="width:${p.pct}%"></div></div>
+      <div class="obar-sub">${p.done}/${p.total} tasks · ${items.length} item${items.length!==1?'s':''}</div>
+    </div>
+  </div>`;
+}
+
+// ── Dashboard items list ──
+function dashItemsHTML(items){
+  if(!items.length)return`<div class="empty"><div class="ei">🔍</div><h3>No items match</h3><p>Try different filters</p></div>`;
+  return items.map(it=>{
+    const p=iProg(it.id),rc=ragClass(p.pct),rd=ragDot(p.pct);
+    const sc=S.data.scopes.find(s=>s.id===it.scopeId),ph=S.data.phases.find(p2=>p2.id===it.phaseId);
+    const metaParts=[it.id,ph?ph.name:'',it.location||''].filter(Boolean);
+    return`<div class="rag-item ${rc}" data-a="show-item-detail" data-id="${it.id}">
+      <div class="ri-top"><div class="ri-left"><div class="ri-name">${esc(it.name)}</div><div class="ri-meta">${metaParts.join(' · ')}</div></div><div class="rdot ${rd}"></div></div>
+      <div class="ri-bar-row"><div class="ri-bar"><div class="ri-fill" style="width:${p.pct}%"></div></div><div class="ri-pct">${p.pct}%</div></div>
+      ${sc?`<div style="margin-top:6px"><span class="tag ${sc.colorClass}">${sc.icon} ${esc(sc.name)}</span> <span style="font-family:var(--fm);font-size:10px;color:var(--mut)">${p.total-p.done} left</span></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ================================================================
+// ADMIN DASHBOARD
+// ================================================================
+function rDash(){
+  const items=getFiltered();
+  return`<div class="pb">
+    ${dashStatsHTML(items)}
+    ${scopeQtyHTML()}
+    ${filterRowsHTML('adm')}
+    <div style="padding:4px 0 8px"><div class="s-wrap"><span class="s-ico">🔍</span><input class="search-inp" placeholder="Search items…" value="${esc(S.searchQ)}" data-a="search-admin" autocomplete="off"></div></div>
+    <div class="sec-head"><span class="sec-ttl">Status (${items.length})</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${S.statusFilter!=='all'?`<span style="font-size:11px;color:var(--mut);cursor:pointer" data-a="sf" data-v="all">Clear ✕</span>`:''}
+        <select class="fs" style="font-size:11px;padding:4px 8px;height:28px" data-a="sort-items-sel">
+          <option value="date-desc" ${S.sortItems==='date-desc'?'selected':''}>📅 Newest</option>
+          <option value="date-asc"  ${S.sortItems==='date-asc' ?'selected':''}>📅 Oldest</option>
+          <option value="name-asc"  ${S.sortItems==='name-asc' ?'selected':''}>🔤 A → Z</option>
+          <option value="name-desc" ${S.sortItems==='name-desc'?'selected':''}>🔤 Z → A</option>
+          <option value="status-done" ${S.sortItems==='status-done'?'selected':''}>✅ Complete first</option>
+          <option value="status-pend" ${S.sortItems==='status-pend'?'selected':''}>⏳ Pending first</option>
+          <option value="scope"     ${S.sortItems==='scope'    ?'selected':''}>🗂 By scope</option>
+        </select>
+      </div>
+    </div>
+    <div id="dash-items">${dashItemsHTML(items)}</div>
+    ${S.data.activity.length?`<div class="sec-head" style="margin-top:16px"><span class="sec-ttl">Recent Activity</span></div>
+      <div class="card"><div class="card-body" style="padding:8px 14px">
+        ${S.data.activity.slice(0,8).map(a=>`<div class="act-item"><div class="act-dot ${a.action==='checked'?'ck':'un'}"></div>
+          <div class="act-body"><div class="act-main"><b>${esc(a.techName)}</b> ${a.action==='checked'?'✓':'✗'} "${esc(a.subtaskName)}"</div>
+          <div class="act-sub">${esc(a.itemName)} · ${esc(a.groupName)} · ${formatDate(a.timestamp)}</div></div></div>`).join('')}
+      </div></div>`:''}
+  </div>`;
+}
+
+// ================================================================
+// ADMIN ITEMS
+// ================================================================
+function adminItemsListHTML(items){
+  if(!items.length)return`<div class="empty" style="padding:20px"><div class="ei">🔍</div><h3>No items</h3><p>Try different filters</p></div>`;
+  const phMap={},scMap={};for(const ph of S.data.phases)phMap[ph.id]=ph;for(const sc of S.data.scopes)scMap[sc.id]=sc;
+  const red=items.filter(i=>iProg(i.id).pct===0).length,grn=items.filter(i=>iProg(i.id).pct===100).length,amb=items.length-red-grn;
+  return`<div class="breakdown">
+    <div class="bd-dot" style="background:var(--blu)"></div><span style="color:var(--txt)">${items.length}</span>
+    <span style="color:var(--dim)">·</span><div class="bd-dot" style="background:var(--grn)"></div><span style="color:var(--grn)">${grn} done</span>
+    <span style="color:var(--dim)">·</span><div class="bd-dot" style="background:var(--amb)"></div><span style="color:var(--amb)">${amb} active</span>
+    <span style="color:var(--dim)">·</span><div class="bd-dot" style="background:var(--red)"></div><span style="color:var(--red)">${red} pending</span>
+  </div>
+  ${items.map(it=>{
+    const p=iProg(it.id),sc=scMap[it.scopeId],ph=phMap[it.phaseId];
+    return`<div class="ai-row">
+      <div class="ai-info"><div class="ai-name">${esc(it.name)}</div>
+        <div class="ai-meta">${it.id} · ${ph?esc(ph.name):''} · ${sc?sc.icon+' '+esc(sc.name):''}</div>
+        ${it.location?`<div class="ai-meta">📍 ${esc(it.location)}</div>`:''}
+      </div>
+      <span style="font-family:var(--fm);font-size:12px;color:${p.pct===100?'var(--grn)':'var(--amb)'};margin-right:6px">${p.pct}%</span>
+      ${can('deleteItems')?`<button class="ibtn" data-a="del-item" data-id="${it.id}">🗑</button>`:''}
+    </div>`;
+  }).join('')}`;
+}
+
+function rItems(){
+  const d=S.data,items=getFiltered();
+  return`<div class="pb">
+    ${can('addItems')?`<div class="card">
+      <div class="card-head"><span class="card-ttl">Add New Item</span></div>
+      <div class="card-body">
+        <div class="fg"><label class="fl">Name</label><input class="fi" id="ni-name" placeholder="e.g. Door 006"></div>
+        <div class="fg"><label class="fl">Location (optional)</label><input class="fi" id="ni-loc" placeholder="e.g. FL1 — Server Hall A"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="fg"><label class="fl">Phase</label><select class="fs" id="ni-phase">${d.phases.map(ph=>`<option value="${ph.id}">${esc(ph.name)}</option>`).join('')}</select></div>
+          <div class="fg"><label class="fl">Scope</label><select class="fs" id="ni-scope">${d.scopes.map(sc=>`<option value="${sc.id}">${sc.icon} ${esc(sc.name)}</option>`).join('')}</select></div>
+        </div>
+        <button class="btn btn-a btn-f" data-a="add-item">+ Add Item</button>
+      </div>
+    </div>`:''}
+    ${can('import')?`
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <div class="import-btn" style="margin-bottom:0;flex:1" data-a="trigger-import">📥 Import from Excel / CSV</div>
+        <button class="btn btn-g" style="flex-shrink:0;white-space:nowrap" data-a="download-import-template">📄 Download Template</button>
+      </div>`:''}
+    ${filterRowsHTML('itm')}
+    <div style="padding:4px 0 6px"><div class="s-wrap"><span class="s-ico">🔍</span><input class="search-inp" placeholder="Search…" value="${esc(S.searchQ)}" data-a="search-admin" autocomplete="off"></div></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:4px 0 8px">
+      <span style="font-family:var(--fm);font-size:11px;color:var(--mut);flex-shrink:0">Sort by:</span>
+      <select class="fs" style="flex:1" data-a="sort-items-sel">
+        <option value="date-desc" ${S.sortItems==='date-desc'?'selected':''}>📅 Newest first</option>
+        <option value="date-asc"  ${S.sortItems==='date-asc' ?'selected':''}>📅 Oldest first</option>
+        <option value="name-asc"  ${S.sortItems==='name-asc' ?'selected':''}>🔤 A → Z</option>
+        <option value="name-desc" ${S.sortItems==='name-desc'?'selected':''}>🔤 Z → A</option>
+        <option value="status-done" ${S.sortItems==='status-done'?'selected':''}>✅ Complete first</option>
+        <option value="status-pend" ${S.sortItems==='status-pend'?'selected':''}>⏳ Pending first</option>
+        <option value="scope"     ${S.sortItems==='scope'    ?'selected':''}>🗂 By scope</option>
+      </select>
+    </div>
+    <div class="card"><div class="card-head"><span class="card-ttl">Items (${items.length})</span></div><div id="admin-items-list">${adminItemsListHTML(items)}</div></div>
+    ${can('deleteItems')?`<div class="card"><div class="card-head"><span class="card-ttl" style="color:var(--red)">Danger Zone</span></div><div class="card-body"><button class="btn btn-d btn-f" data-a="reset-all">Reset Project Data</button></div></div>`:''}
+  </div>`;
+}
+
+// ================================================================
+// ADMIN SCOPES
+// ================================================================
+function rScopes(){
+  if(!can('editScopes'))return`<div class="pb"><div class="empty"><div class="ei">🔒</div><h3>No Access</h3></div></div>`;
+  const d=S.data;
+  return`<div class="pb">
+    ${d.scopes.map((sc,si)=>`
+      <div class="scope-card">
+        <div class="sc-head">
+          <div class="sc-icon ${sc.colorClass}">${sc.icon}</div>
+          <input class="sc-name-inp" value="${esc(sc.name)}" data-a="edit-sc-name" data-si="${si}" placeholder="Scope name">
+          <button class="ibtn e" data-a="edit-sc-icon" data-si="${si}" title="Change icon">✏️</button>
+          <button class="ibtn" data-a="del-scope" data-si="${si}">🗑</button>
+        </div>
+        <div class="sc-body">
+          <div class="fg" style="margin-bottom:8px">
+            <label class="fl">Unit Label (e.g. Doors, Cameras)</label>
+            <input class="fi" value="${esc(sc.unitLabel||'')}" data-a="edit-sc-unit" data-si="${si}" placeholder="e.g. Doors">
+          </div>
+          ${(sc.groups||[]).map((g,gi)=>`
+            <div class="tg-card">
+              <div class="tg-head">
+                <input class="tg-name-inp" value="${esc(g.name)}" data-a="edit-gname" data-si="${si}" data-gi="${gi}" placeholder="Group name">
+                <button class="ibtn" data-a="del-group" data-si="${si}" data-gi="${gi}" style="flex-shrink:0">✕</button>
+              </div>
+              <div class="st-list">
+                ${(g.subtasks||[]).map((st,sti)=>`
+                  <div class="st-row">
+                    <input class="st-inp" value="${esc(st)}" data-a="edit-st" data-si="${si}" data-gi="${gi}" data-sti="${sti}" placeholder="Subtask">
+                    <button class="ibtn" data-a="del-st" data-si="${si}" data-gi="${gi}" data-sti="${sti}">✕</button>
+                  </div>`).join('')}
+                <button class="btn btn-g btn-sm btn-f" style="margin-top:8px" data-a="add-st" data-si="${si}" data-gi="${gi}">+ Subtask</button>
+              </div>
+            </div>`).join('')}
+          <button class="btn btn-g btn-f" style="margin-top:4px" data-a="add-group" data-si="${si}">+ Add Task Group</button>
+        </div>
+      </div>`).join('')}
+    <div class="card">
+      <div class="card-head"><span class="card-ttl">New Scope</span></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:60px 1fr 1fr;gap:10px">
+          <div class="fg"><label class="fl">Icon</label><input class="fi" id="ns-icon" placeholder="🔒" style="font-size:22px;text-align:center"></div>
+          <div class="fg"><label class="fl">Name</label><input class="fi" id="ns-name" placeholder="e.g. Fire Alarm"></div>
+          <div class="fg"><label class="fl">Unit</label><input class="fi" id="ns-unit" placeholder="e.g. Devices"></div>
+        </div>
+        <button class="btn btn-a btn-f" data-a="add-scope">+ Create Scope</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// ADMIN CHART — refreshes from live data every time
+// ================================================================
+function buildChartData(){
+  const scopeId=S.chartScope;
+  if(scopeId==='all'){
+    // One bar per scope — overall scope completion %
+    const bars=S.data.scopes.map(sc=>{
+      const its=S.data.items.filter(i=>i.scopeId===sc.id);
+      if(!its.length)return null;
+      const p=filteredProg(its);
+      return{label:sc.name,icon:sc.icon,pct:p.pct,done:p.done,total:p.total,
+             clr:p.pct>=67?'#22C55E':p.pct>=33?'#F59E0B':'#EF4444'};
+    }).filter(Boolean);
+    bars.sort((a,b)=>b.pct-a.pct);
+    return{bars,mode:'scopes'};
+  }else{
+    // One bar per item in scope
+    const its=S.data.items.filter(i=>i.scopeId===scopeId);
+    const bars=its.map(it=>{
+      const p=iProg(it.id);
+      return{label:it.name,pct:p.pct,done:p.done,total:p.total,
+             clr:p.pct>=67?'#22C55E':p.pct>=33?'#F59E0B':'#EF4444'};
+    });
+    bars.sort((a,b)=>b.pct-a.pct);
+    return{bars,mode:'items'};
+  }
+}
+
+function renderSVG(bars,mode){
+  if(!bars.length)return'';
+  const isDark=getTheme()==='dark';
+  const gridC=isDark?'#1C2B3D':'#C8D6E5',textC=isDark?'#64748B':'#5A7A94',bgC=isDark?'#0D1421':'#F8FAFC';
+  const chartH=180,padL=36,padB=mode==='scopes'?28:10;
+  const barW=mode==='scopes'?Math.min(80,Math.floor(360/bars.length)-12):Math.max(14,Math.min(36,Math.floor(420/bars.length)-6));
+  const gap=mode==='scopes'?Math.max(16,Math.floor(360/bars.length)-barW):5;
+  const totalW=Math.max(380,padL+bars.length*(barW+gap)+gap+20);
+  const svgH=chartH+padB+20;
+  let s=`<svg width="${totalW}" height="${svgH}" style="display:block">`;
+  s+=`<rect width="${totalW}" height="${svgH}" fill="${bgC}" rx="8"/>`;
+  [25,50,75,100].forEach(pct=>{
+    const y=Math.round(chartH*(1-pct/100));
+    s+=`<line x1="${padL}" y1="${y}" x2="${totalW-8}" y2="${y}" stroke="${gridC}" stroke-width="1" stroke-dasharray="3,2"/>`;
+    s+=`<text x="${padL-4}" y="${y+4}" text-anchor="end" font-size="9" fill="${textC}" font-family="'JetBrains Mono',monospace">${pct}%</text>`;
+  });
+  s+=`<line x1="${padL}" y1="${chartH}" x2="${totalW-8}" y2="${chartH}" stroke="${gridC}" stroke-width="1.5"/>`;
+  bars.forEach((b,i)=>{
+    const x=padL+gap+i*(barW+gap);
+    const h=Math.max(2,Math.round(b.pct/100*chartH));
+    const y=chartH-h;
+    s+=`<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="${b.clr}" rx="3" opacity=".9"><title>${b.label}: ${b.pct}% (${b.done}/${b.total})</title></rect>`;
+    if(b.pct>4&&barW>10)s+=`<text x="${x+barW/2}" y="${y-4}" text-anchor="middle" font-size="9" fill="${b.clr}" font-family="'JetBrains Mono',monospace">${b.pct}%</text>`;
+    if(mode==='scopes'){
+      const lbl=(b.icon||'')+' '+(b.label.length>7?b.label.slice(0,7)+'…':b.label);
+      s+=`<text x="${x+barW/2}" y="${chartH+18}" text-anchor="middle" font-size="10" fill="${textC}" font-family="'Rajdhani',sans-serif" font-weight="600">${lbl}</text>`;
+    }
+  });
+  s+='</svg>';
+  return s;
+}
+
+function rChart(){
+  const d=S.data;
+  const {bars,mode}=buildChartData();
+  return`<div class="pb">
+    <div class="chart-scope-row">
+      <div class="scope-chip ${S.chartScope==='all'?'on':''}" data-a="chart-scope" data-v="all">All Scopes</div>
+      ${d.scopes.map(sc=>`<div class="scope-chip ${S.chartScope===sc.id?'on':''}" data-a="chart-scope" data-v="${sc.id}">${sc.icon} ${esc(sc.name)} <span style="font-family:var(--fm);font-size:10px">(${d.items.filter(i=>i.scopeId===sc.id).length} ${esc(sc.unitLabel||'items')})</span></div>`).join('')}
+    </div>
+    ${!bars.length?`<div class="empty"><div class="ei">📈</div><h3>No data</h3><p>${S.chartScope==='all'?'No items added yet':'No items in this scope'}</p></div>`:`
+    <div class="chart-wrap">
+      <div style="font-family:var(--fh);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin-bottom:8px">
+        ${mode==='scopes'?`${bars.length} Scopes — Overall Completion`:`${bars.length} ${d.scopes.find(s=>s.id===S.chartScope)?.unitLabel||'Items'} — ${d.scopes.find(s=>s.id===S.chartScope)?.name||''}`}
+      </div>
+      <div class="chart-scroll">${renderSVG(bars,mode)}</div>
+      <div class="chart-legend">
+        <span><div class="legend-dot" style="background:#22C55E"></div>≥67% complete</span>
+        <span><div class="legend-dot" style="background:#F59E0B"></div>33–66% in progress</span>
+        <span><div class="legend-dot" style="background:#EF4444"></div>&lt;33% pending</span>
+      </div>
+    </div>`}
+  </div>`;
+}
+
+// ================================================================
+// ADMIN NOTES
+// ================================================================
+function notesListHTML(){
+  const d=S.data;
+  const allNotes=Object.entries(d.notes||{});
+  const q=(S.notesSearch||'').toLowerCase();
+  const filtered=allNotes.filter(([key,note])=>{
+    const[itemId]=key.split('||');
+    const item=d.items.find(i=>i.id===itemId);if(!item)return false;
+    if(S.filterPhase!=='all'&&item.phaseId!==S.filterPhase)return false;
+    if(S.filterScope!=='all'&&item.scopeId!==S.filterScope)return false;
+    if(q&&!item.name.toLowerCase().includes(q)&&!note.text.toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>new Date(b[1].at)-new Date(a[1].at));
+  if(!filtered.length)return`<div class="empty"><div class="ei">📝</div><h3>No notes found</h3><p>Technicians can add notes to any subtask in Field Operations</p></div>`;
+  return filtered.map(([key,note])=>{
+    const[itemId,groupId,subtaskName]=key.split('||');
+    const item=d.items.find(i=>i.id===itemId);
+    const sc=item?d.scopes.find(s=>s.id===item.scopeId):null;
+    const group=sc?.groups?.find(g=>g.id===groupId);
+    return`<div class="note-card">
+      <div class="nc-head">
+        ${sc?`<span class="tag ${sc.colorClass}">${sc.icon} ${esc(sc.name)}</span>`:''}
+        <span class="nc-item-name">${esc(item?.name||itemId)}</span>
+      </div>
+      ${item?.location?`<div class="nc-path">📍 ${esc(item.location)}</div>`:''}
+      <div class="nc-path">${esc(group?.name||groupId)} → ${esc(subtaskName)}</div>
+      <div class="nc-text">${esc(note.text)}</div>
+      <div class="nc-meta">${esc(note.by)} · ${formatDate(note.at)}</div>
+    </div>`;
+  }).join('');
+}
+
+function rNotes(){
+  return`<div class="pb">
+    ${filterRowsHTML('nte')}
+    <div style="padding:4px 0 10px"><div class="s-wrap"><span class="s-ico">🔍</span><input class="search-inp" placeholder="Search notes or items…" value="${esc(S.notesSearch)}" data-a="search-notes" autocomplete="off"></div></div>
+    <div class="sec-head"><span class="sec-ttl">Notes</span></div>
+    <div id="notes-list">${notesListHTML()}</div>
+  </div>`;
+}
+
+// ================================================================
+// ADMIN ACTIVITY
+// ================================================================
+function actBodyHTML(){
+  const q=(S.actSearch||'').toLowerCase().trim();
+  let acts=S.data.activity||[];
+  if(q){
+    acts=acts.filter(a=>{
+      const item=S.data.items?.find(i=>i.name===a.itemName);
+      const scope=(item?S.data.scopes?.find(s=>s.id===item.scopeId)?.name||'':'').toLowerCase();
+      return (a.techName||'').toLowerCase().includes(q)||
+             (a.itemName||'').toLowerCase().includes(q)||
+             (a.subtaskName||'').toLowerCase().includes(q)||
+             (a.groupName||'').toLowerCase().includes(q)||
+             formatDate(a.timestamp||'').toLowerCase().includes(q)||
+             scope.includes(q);
+    });
+  }
+  if(!acts.length) return`<div class="empty"><div class="ei">${q?'🔍':'📡'}</div><h3>${q?'No results':'No activity yet'}</h3><p>${q?'Try a different search term.':'Technician check-ins will appear here.'}</p></div>`;
+  return`<div class="sec-head" style="margin-bottom:6px"><span class="sec-ttl">${acts.length} ${q?'results':'entries'}</span>
+    ${!q?`<button class="btn btn-sm btn-g" data-a="export-activity-log">⬇ Export</button>`:''}
+  </div>
+  <div class="card"><div class="card-body" style="padding:8px 14px">
+    ${acts.map(a=>{
+      const item=S.data.items?.find(i=>i.name===a.itemName);
+      const scopeName=item?S.data.scopes?.find(s=>s.id===item.scopeId)?.name||'':'';
+      return`<div class="act-item"><div class="act-dot ${a.action==='checked'?'ck':'un'}"></div>
+        <div class="act-body">
+          <div class="act-main"><b>${esc(a.techName)}</b> ${a.action==='checked'?'✓':'✗'} "${esc(a.subtaskName)}"</div>
+          <div class="act-sub">${esc(a.itemName)}${scopeName?' · '+esc(scopeName):''} · ${esc(a.groupName)} · ${formatDate(a.timestamp)}</div>
+        </div></div>`;
+    }).join('')}
+  </div></div>`;
+}
+
+function rActivity(){
+  return`<div class="pb">
+    <div class="s-wrap" style="margin-bottom:10px;position:relative"><span class="s-ico">🔍</span>
+      <input class="search-inp" placeholder="Search by name, item, scope, date…" value="${esc(S.actSearch)}" data-a="act-search" autocomplete="off">
+      ${S.actSearch?`<span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--mut);font-size:16px" data-a="act-search-clear">✕</span>`:''}
+    </div>
+    <div id="act-body">${actBodyHTML()}</div>
+  </div>`;
+}
+
+// ================================================================
+// ADMIN SETTINGS (Phases)
+// ================================================================
+function rSettings(){
+  if(!can('managePhases'))return`<div class="pb"><div class="empty"><div class="ei">🔒</div><h3>No Access</h3></div></div>`;
+  const d=S.data;
+  return`<div class="pb">
+    <div class="card">
+      <div class="card-head"><span class="card-ttl">Phases</span><button class="btn btn-a btn-sm" data-a="add-phase">+ Add</button></div>
+      ${d.phases.map((ph,idx)=>`<div class="ai-row">
+        <input class="fi" style="flex:1;padding:9px 12px;font-size:15px" value="${esc(ph.name)}" data-a="edit-phase" data-idx="${idx}" placeholder="Phase name">
+        <button class="ibtn" data-a="del-phase" data-id="${ph.id}" style="margin-left:8px" ${d.phases.length<=1?'disabled style="opacity:.4"':''}>🗑</button>
+      </div>`).join('')}
+    </div>
+    ${rTechUsersSection(false)}
+    <div class="card"><div class="card-head"><span class="card-ttl">Active Project</span></div><div class="card-body">
+      <div style="font-size:16px;font-weight:600">${esc(ROOT.projects.find(p=>p.id===ROOT.activeProjectId)?.name||'Unknown')}</div>
+    </div></div>
+  </div>`;
+}
+
+// ================================================================
+// FIELD OPERATIONS LOGIN
+// ================================================================
+function rTechLogin(){
+  return`<div class="login-pg t-bg">
+    <div style="position:absolute;top:16px;right:16px"><button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button></div>
+    <div class="login-box">
+      <div class="login-back" data-a="goto" data-r="landing">← Back</div>
+      <div class="login-hdr"><div class="l-ico t">🔧</div><h2>Field Operations</h2><p>Enter your credentials</p></div>
+      <div class="login-form">
+        <div class="l-err" id="tech-err">Incorrect username or password.</div>
+        <div class="fg"><label class="fl">Username</label><input class="fi bf" id="tech-user" placeholder="Username" autocomplete="username"></div>
+        <div class="fg"><label class="fl">Password</label><input class="fi bf" id="tech-pass" type="password" placeholder="Password"></div>
+        <button class="btn btn-b btn-f" data-a="tech-login">Start Working →</button>
+      </div>
+    </div>
+  </div>`;
+}
+// ================================================================
+// TECH CHANGE PASSWORD (first login or profile)
+// ================================================================
+function rTechChangePass(forced){
+  const sess=getSess();
+  return`<div class="login-pg t-bg">
+    <div style="position:absolute;top:16px;right:16px"><button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button></div>
+    <div class="login-box">
+      ${!forced?`<div class="login-back" data-a="tech-back-profile">← Back</div>`:''}
+      <div class="login-hdr"><div class="l-ico t">🔑</div><h2>${forced?'Set New Password':'Change Password'}</h2>
+      <p>${forced?'You must set a new password before continuing.':'Update your Field Operations password.'}</p></div>
+      <div class="login-form">
+        <div class="l-err" id="tcp-err">Passwords must be at least 8 characters and match.</div>
+        <div class="fg"><label class="fl">New Password <span style="color:var(--mut)">(min 8 chars)</span></label><input class="fi bf" id="tcp-new" type="password" placeholder="New password" autocomplete="new-password"></div>
+        <div class="fg"><label class="fl">Confirm Password</label><input class="fi bf" id="tcp-confirm" type="password" placeholder="Confirm password"></div>
+        <button class="btn btn-b btn-f" data-a="tech-save-pass" data-forced="${forced?'1':'0'}">Save Password</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ================================================================
+// FIELD OPS HOME
+// ================================================================
+function techItemsHTML(){
+  const d=S.data,q=(S.searchQ||'').toLowerCase();
+  let items=d.items;
+  if(S.filterPhase!=='all')items=items.filter(i=>i.phaseId===S.filterPhase);
+  if(S.filterScope!=='all')items=items.filter(i=>i.scopeId===S.filterScope);
+  if(q)items=items.filter(i=>i.name.toLowerCase().includes(q)||(i.location||'').toLowerCase().includes(q)||i.id.includes(q));
+  if(!items.length)return`<div class="empty"><div class="ei">🔍</div><h3>No items</h3><p>Try different filters</p></div>`;
+  const phMap={};for(const ph of d.phases)phMap[ph.id]=[];for(const it of items){if(!phMap[it.phaseId])phMap[it.phaseId]=[];phMap[it.phaseId].push(it)}
+  return d.phases.map(ph=>{
+    const its=phMap[ph.id]||[];if(!its.length)return'';
+    return`<div class="ph-lbl">${esc(ph.name)}</div>${its.map(it=>{
+      const p=iProg(it.id),rc=ragClass(p.pct),sc=d.scopes.find(s=>s.id===it.scopeId),rem=p.total-p.done;
+      return`<div class="ic ${rc}" data-a="goto-item" data-id="${it.id}">
+        <div class="ic-top"><div><div class="ic-name">${esc(it.name)}</div><div class="ic-id">${it.id}</div></div>${sc?`<span class="tag ${sc.colorClass}">${sc.icon} ${esc(sc.name)}</span>`:''}</div>
+        ${it.location?`<div class="ic-loc">📍 ${esc(it.location)}</div>`:''}
+        <div class="ic-bar-row"><div class="ic-bar"><div class="ic-bar-fill" style="width:${p.pct}%"></div></div><div class="ic-pct">${p.pct}%</div></div>
+        <div class="ic-rem ${p.pct===100?'done':''}">${p.pct===100?'✓ Complete':`${rem} task${rem!==1?'s':''} remaining`}</div>
+      </div>`;
+    }).join('')}`;
+  }).join('');
+}
+
+function rTechHome(){
+  const sess=getSess(),d=S.data,overall=filteredProg(d.items);
+  return`<div class="top-nav">
+    <div class="nav-logo">${esc(appName())}</div>
+    <div class="user-badge"><div class="u-dot t"></div><span class="u-name">${esc(sess?.name||'')}</span></div>
+    <button class="theme-btn" data-a="toggle-theme">${themeIcon()}</button>
+    <button class="ibtn e" data-a="tech-profile" title="Profile" style="flex-shrink:0">👤</button>
+    <button class="logout-btn" data-a="logout">Exit</button>
+  </div>
+  <div class="tech-hero">
+    <div class="tech-greet">Hello, <span>${esc(sess?.name||'')}</span> 👋</div>
+    <div class="tech-sub">${overall.pct}% overall · ${overall.total-overall.done} tasks remaining</div>
+    <div style="margin-top:10px"><div class="pbar"><div class="pbar-fill ${overall.pct===100?'done':''}" style="width:${overall.pct}%"></div></div></div>
+  </div>
+  <div style="padding:10px 14px 4px"><div class="s-wrap"><span class="s-ico">🔍</span><input class="search-inp" id="tech-search" placeholder="Search items…" value="${esc(S.searchQ)}" data-a="search-tech" autocomplete="off"></div></div>
+  <div class="filter-row" id="tech-phase-chips">
+    <div class="chip ${S.filterPhase==='all'?'on':''}" data-a="fp" data-v="all">All Phases</div>
+    ${d.phases.map(ph=>`<div class="chip ${S.filterPhase===ph.id?'on':''}" data-a="fp" data-v="${ph.id}">${esc(ph.name)}</div>`).join('')}
+  </div>
+  <div class="filter-row" id="tech-scope-chips" style="padding-top:0">
+    <div class="chip ${S.filterScope==='all'?'on':''}" data-a="fs2" data-v="all">All Scopes</div>
+    ${d.scopes.map(sc=>`<div class="chip ${S.filterScope===sc.id?'on':''}" data-a="fs2" data-v="${sc.id}">${sc.icon} ${esc(sc.name)}</div>`).join('')}
+  </div>
+  <div class="items-list" id="tech-items">${techItemsHTML()}</div>`;
+}
+
+// ================================================================
+// FIELD OPS ITEM DETAIL
+// ================================================================
+function rTechItem(itemId){
+  const item=S.data.items.find(i=>i.id===itemId);
+  if(!item)return`<div style="padding:40px;text-align:center;color:var(--mut)">Item not found. <span data-a="back" style="color:var(--amb);cursor:pointer">Go back</span></div>`;
+  const sc=S.data.scopes.find(s=>s.id===item.scopeId),ph=S.data.phases.find(p=>p.id===item.phaseId);
+  const p=iProg(itemId),rem=p.total-p.done;
+  return`<div class="det-hdr">
+    <div class="det-top">
+      <div class="back-btn" data-a="back">←</div>
+      <div class="det-meta">
+        <div class="det-crumb">${ph?esc(ph.name):''} › ${sc?sc.icon+' '+esc(sc.name):''}</div>
+        <div class="det-name">${esc(item.name)}</div>
+        ${item.location?`<div class="det-loc">📍 ${esc(item.location)}</div>`:''}
+      </div>
+      <button class="theme-btn" data-a="toggle-theme" style="flex-shrink:0">${themeIcon()}</button>
+    </div>
+    <div class="det-prow"><span class="det-pstats" id="det-stats">${p.done}/${p.total} tasks</span><span class="det-ppct ${p.pct===100?'done':''}" id="det-pct">${p.pct}%</span></div>
+    <div class="pbar"><div class="pbar-fill ${p.pct===100?'done':''}" id="det-bar" style="width:${p.pct}%"></div></div>
+  </div>
+  <div class="main-scroll">
+    ${p.pct===100?`<div class="done-banner"><h3>✓ Installation Complete</h3><p>All tasks for ${esc(item.name)} are done.</p></div>`:''}
+    ${sc&&sc.groups&&sc.groups.length?sc.groups.map(g=>{
+      const gp=gProg(itemId,g);
+      return`<div class="gc" data-gid="${g.id}">
+        <div class="gc-head"><span class="gc-name">${esc(g.name)}</span><span class="gc-badge ${gp.done===gp.total?'done':''}" data-gbadge="${g.id}">${gp.done}/${gp.total}</span></div>
+        ${g.subtasks.map(st=>{
+          const ck=isDone(itemId,g.id,st);
+          const comp=S.data.completions[`${itemId}||${g.id}||${st}`];
+          const noteKey=`${itemId}||${g.id}||${st}`;
+          const note=S.data.notes?.[noteKey];
+          return`<div class="sr ${ck?'chk':''}" data-a="toggle" data-iid="${itemId}" data-gid="${g.id}" data-gname="${esc(g.name)}" data-st="${esc(st)}">
+            <div class="cbox"><svg class="cicon" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 4.5" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="sr-content">
+              <span class="sr-lbl">${esc(st)}</span>
+              ${note?`<div class="note-preview">📝 ${esc(note.text)}</div>`:''}
+            </div>
+            <button class="note-btn ${note?'has-note':''}" data-a="open-note" data-iid="${itemId}" data-gid="${g.id}" data-gname="${esc(g.name)}" data-st="${esc(st)}">📝</button>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join(''):`<div class="empty"><div class="ei">⚠️</div><h3>No tasks</h3><p>Admin needs to add task groups to this scope.</p></div>`}
+  </div>
+  <div class="det-ftr">
+    <div class="rem-pill">
+      <span class="rem-count ${rem===0?'done':''}" id="det-rem">${rem===0?'✓ Done':rem+' left'}</span>
+      <span class="rem-lbl">${rem===0?'all complete':`task${rem!==1?'s':''} remaining`}</span>
+    </div>
+    <div class="save-ind" id="save-ind"><div class="save-dot"></div><span id="save-txt">Auto save</span></div>
+  </div>`;
+}
+
+// ================================================================
+// PARTIAL UPDATES
+// ================================================================
+function partialUpdate(itemId){
+  const p=iProg(itemId),rem=p.total-p.done;
+  const bar=document.getElementById('det-bar'),pct=document.getElementById('det-pct'),rem2=document.getElementById('det-rem'),stats=document.getElementById('det-stats');
+  if(bar){bar.style.width=p.pct+'%';bar.classList.toggle('done',p.pct===100)}
+  if(pct){pct.textContent=p.pct+'%';pct.classList.toggle('done',p.pct===100)}
+  if(rem2){rem2.textContent=rem===0?'✓ Done':rem+' left';rem2.classList.toggle('done',rem===0)}
+  if(stats)stats.textContent=`${p.done}/${p.total} tasks`;
+  const sc=S.data.scopes.find(s=>{const it=S.data.items.find(i=>i.id===itemId);return it&&s.id===it.scopeId});
+  if(sc)for(const g of(sc.groups||[])){const b=document.querySelector(`[data-gbadge="${g.id}"]`);if(b){const gp=gProg(itemId,g);b.textContent=`${gp.done}/${gp.total}`;b.classList.toggle('done',gp.done===gp.total)}}
+  const ind=document.getElementById('save-ind'),txt=document.getElementById('save-txt');
+  if(ind&&txt){ind.classList.add('saved');txt.textContent='Saved ✓';clearTimeout(S.saveTimer);S.saveTimer=setTimeout(()=>{ind.classList.remove('saved');txt.textContent='Auto save'},2200)}
+}
+
+function updateTechView(){
+  const d=S.data;
+  const pc=document.getElementById('tech-phase-chips');
+  if(pc)pc.innerHTML=`<div class="chip ${S.filterPhase==='all'?'on':''}" data-a="fp" data-v="all">All Phases</div>${d.phases.map(ph=>`<div class="chip ${S.filterPhase===ph.id?'on':''}" data-a="fp" data-v="${ph.id}">${esc(ph.name)}</div>`).join('')}`;
+  const sc2=document.getElementById('tech-scope-chips');
+  if(sc2)sc2.innerHTML=`<div class="chip ${S.filterScope==='all'?'on':''}" data-a="fs2" data-v="all">All Scopes</div>${d.scopes.map(sc=>`<div class="chip ${S.filterScope===sc.id?'on':''}" data-a="fs2" data-v="${sc.id}">${sc.icon} ${esc(sc.name)}</div>`).join('')}`;
+  const ti=document.getElementById('tech-items');if(ti)ti.innerHTML=techItemsHTML();
+}
+
+// ================================================================
+// EXCEL IMPORT
+// ================================================================
+function downloadImportTemplate(){
+  if(typeof XLSX==='undefined'){toast('Excel library not loaded','red');return}
+  const wb=XLSX.utils.book_new();
+  const phases=S.data.phases||[];
+  const scopes=S.data.scopes||[];
+
+  // ── Sheet 1: Template ──
+  const ph0=phases[0]?.name||'Phase 1';
+  const ph1=phases[1]?.name||ph0;
+  const sc0=scopes[0]?.name||'Scope A';
+  const sc1=scopes[1]?.name||sc0;
+  const ws1=XLSX.utils.aoa_to_sheet([
+    ['Name','Location','Phase','Scope'],
+    ['Example Item 1','Floor 1 - Rack A01',ph0,sc0],
+    ['Example Item 2','Floor 2 - Rack B03',ph1,sc1],
+    ['Example Item 3','Server Room - Row C',ph0,sc1],
+  ]);
+  ws1['!cols']=[{wch:30},{wch:25},{wch:20},{wch:20}];
+
+  // ── Sheet 2: Valid Values ──
+  const refRows=[['VALID PHASES','','VALID SCOPES',''],['Phase Name','','Scope Name','']];
+  const maxLen=Math.max(phases.length,scopes.length);
+  for(let i=0;i<maxLen;i++){
+    refRows.push([phases[i]?.name||'','',scopes[i]?.name||'','']);
+  }
+  const ws2=XLSX.utils.aoa_to_sheet(refRows);
+  ws2['!cols']=[{wch:25},{wch:5},{wch:25},{wch:5}];
+
+  // ── Sheet 3: Instructions ──
+  const ws3=XLSX.utils.aoa_to_sheet([
+    ['DCTrack Import Instructions'],
+    [''],
+    ['Column','Required','Description'],
+    ['Name','YES','The item name. Must not be empty.'],
+    ['Location','No','Physical location e.g. Floor 1 - Rack A01'],
+    ['Phase','No','Must match a phase name from the Valid Values sheet. Uses first phase if blank.'],
+    ['Scope','No','Must match a scope name from the Valid Values sheet. Uses first scope if blank.'],
+    [''],
+    ['TIPS'],
+    ['- Do not change the column headers in row 1'],
+    ['- Column order does not matter — headers are matched by name'],
+    ['- Phase and Scope must match the Valid Values sheet (not case sensitive)'],
+    ['- Delete the 3 example rows before importing'],
+    ['- Save as .xlsx or .csv before uploading'],
+  ]);
+  ws3['!cols']=[{wch:15},{wch:10},{wch:60}];
+
+  XLSX.utils.book_append_sheet(wb,ws1,'Import Template');
+  XLSX.utils.book_append_sheet(wb,ws2,'Valid Values');
+  XLSX.utils.book_append_sheet(wb,ws3,'Instructions');
+
+  const projName=(ROOT.projects.find(p=>p.id===ROOT.activeProjectId)?.name||'project').replace(/\s+/g,'_');
+  XLSX.writeFile(wb,`DCTrack_Import_Template_${projName}.xlsx`);
+  toast('✓ Template downloaded');
+}
+
+function handleExcelFile(file){
+  if(typeof XLSX==='undefined'){toast('Excel library failed to load. Check internet connection.','red');return}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1});
+      if(rows.length<2){toast('File appears empty','red');return}
+      const headers=rows[0].map(h=>(h||'').toString().toLowerCase().trim());
+      const ci={name:headers.findIndex(h=>h.includes('name')),location:headers.findIndex(h=>h.includes('loc')||h.includes('area')||h.includes('floor')),phase:headers.findIndex(h=>h.includes('phase')),scope:headers.findIndex(h=>h.includes('scope')||h.includes('type'))};
+      if(ci.name<0){toast('No "Name" column found','red');return}
+      S.importRows=rows.slice(1).filter(r=>r[ci.name]).map(r=>({
+        name:   String(r[ci.name]||'').trim(),
+        location:ci.location>=0?String(r[ci.location]||'').trim():'',
+        phase:  ci.phase>=0?String(r[ci.phase]||'').trim():'',
+        scope:  ci.scope>=0?String(r[ci.scope]||'').trim():''
+      })).filter(r=>r.name);
+      if(!S.importRows.length){toast('No valid rows found','red');return}
+      showModal(`<div class="sheet"><div class="modal-handle"></div>
+        <div class="modal-ttl">📥 Import Preview</div>
+        <p style="font-size:13px;color:var(--mut);margin-bottom:12px">${S.importRows.length} items found. Unmatched phases/scopes use defaults.</p>
+        <div style="overflow-x:auto"><table class="import-tbl"><thead><tr><th>Name</th><th>Location</th><th>Phase</th><th>Scope</th></tr></thead>
+        <tbody>${S.importRows.slice(0,25).map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.location||'—')}</td><td>${esc(r.phase||'—')}</td><td>${esc(r.scope||'—')}</td></tr>`).join('')}${S.importRows.length>25?`<tr><td colspan="4" style="color:var(--mut);text-align:center">…and ${S.importRows.length-25} more</td></tr>`:''}</tbody>
+        </table></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px">
+          <button class="btn btn-g" data-a="modal-cancel">Cancel</button>
+          <button class="btn btn-a" data-a="confirm-import">Import ${S.importRows.length} Items</button>
+        </div></div>`);
+    }catch(err){toast('Parse failed: '+err.message,'red')}
+  };
+  reader.readAsBinaryString(file);
+}
+
+function confirmImport(){
+  if(!S.importRows)return;const d=S.data;let added=0;
+  for(const r of S.importRows){
+    let phaseId=d.phases[0]?.id||'ph1';if(r.phase){const ph=d.phases.find(p=>p.name.toLowerCase().includes(r.phase.toLowerCase()));if(ph)phaseId=ph.id}
+    let scopeId=d.scopes[0]?.id||'sc_ac';if(r.scope){const sc=d.scopes.find(s=>s.name.toLowerCase().includes(r.scope.toLowerCase()));if(sc)scopeId=sc.id}
+    const id=nextItemId();d.items.push({id,name:r.name,scopeId,phaseId,location:r.location});added++;
+  }
+  saveData();hideModal();toast(`✓ ${added} items imported`);S.importRows=null;render();
+}
+
+// ── shared log helpers ──
+function _logDayLabel(ts){
+  const d=new Date(ts),now=new Date();
+  const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  const yest=new Date(now);yest.setDate(yest.getDate()-1);
+  if(same(d,now))return'Today';if(same(d,yest))return'Yesterday';
+  return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+function _parseUA(ua){
+  if(!ua)return{browser:'Unknown',device:'Unknown device'};
+  let browser='Unknown';
+  if(ua.includes('Edg/'))browser='Edge';
+  else if(ua.includes('OPR/')||ua.includes('Opera/'))browser='Opera';
+  else if(ua.includes('Chrome/'))browser='Chrome';
+  else if(ua.includes('Firefox/'))browser='Firefox';
+  else if(ua.includes('Safari/')&&!ua.includes('Chrome'))browser='Safari';
+  let device='Unknown device';
+  if(ua.includes('iPhone')){
+    const m=ua.match(/CPU(?:\s+iPhone)?\s+OS\s+([\d_]+)/);
+    device='iPhone · '+(m?'iOS '+m[1].replace(/_/g,'.'):'iOS');
+  } else if(ua.includes('iPad')){
+    const m=ua.match(/CPU\s+OS\s+([\d_]+)/);
+    device='iPad · '+(m?'iPadOS '+m[1].replace(/_/g,'.'):'iPadOS');
+  } else if(ua.includes('Android')){
+    const ver=ua.match(/Android\s+([\d.]+)/)?.[1]||'';
+    const model=ua.match(/;\s+([^;)]+?)\s+Build\//)?.[1]||ua.match(/;\s+([^;)]+)\)/)?.[1]||'';
+    device=model?model.trim()+' · Android '+ver:'Android '+ver;
+  } else if(ua.includes('Windows NT')){
+    const map={'10.0':'11/10','6.3':'8.1','6.2':'8','6.1':'7'};
+    const v=ua.match(/Windows NT ([\d.]+)/)?.[1]||'';
+    device='Windows '+(map[v]||v);
+  } else if(ua.includes('Mac OS X')){
+    const v=ua.match(/Mac OS X ([\d_]+)/)?.[1]?.replace(/_/g,'.')||'';
+    device='macOS '+v;
+  } else if(ua.includes('Linux')){device='Linux';}
+  else if(ua.includes('CrOS')){device='ChromeOS';}
+  return{browser,device};
+}
+function _exportLogCSV(rows,filename){
+  const BOM='\uFEFF';
+  const csv=BOM+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=filename;a.click();
+}
+function pushGeneralLog(action,detail){
+  const sess=getSess();if(!sess||sess.role!=='admin')return;
+  if(!ROOT.generalLog)ROOT.generalLog=[];
+  ROOT.generalLog.unshift({id:gid('gl'),username:sess.name,action,detail,at:new Date().toISOString()});
+  if(ROOT.generalLog.length>1000)ROOT.generalLog.splice(1000);
+  saveRoot(); // persist immediately so Supabase realtime fires for all users
+}
+
+// ── rLogs: container with sub-tabs ──
+function rLogs(){
+  const subTabs=[{id:'login',lb:'🔐 Login Logs'},{id:'general',lb:'📝 General Logs'}];
+  return`<div class="pb">
+    <div class="ll-subtab-nav">
+      ${subTabs.map(t=>`<div class="ll-subtab ${S.superLogsTab===t.id?'on':''}" data-a="logs-subtab" data-t="${t.id}">${t.lb}</div>`).join('')}
+    </div>
+    ${S.superLogsTab==='login'   ? (()=>{try{return rLoginLog()}catch(e){return`<p style="color:var(--red);padding:14px">${e.message}</p>`}})() : ''}
+    ${S.superLogsTab==='general' ? (()=>{try{return rGeneralLog()}catch(e){return`<p style="color:var(--red);padding:14px">${e.message}</p>`}})() : ''}
+  </div>`;
+}
+
+// ── rLoginLog ──
+function rLoginLog(){
+  const log=ROOT.loginLog||[];
+  let lastDay='',rows='';
+  for(const entry of log){
+    const day=_logDayLabel(entry.at);
+    if(day!==lastDay){rows+=`<div class="ll-day">${esc(day)}</div>`;lastDay=day;}
+    const t=new Date(entry.at);
+    const time=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    const {browser,device}=_parseUA(entry.ua);
+    rows+=`<div class="ll-row">
+      <div class="ll-icon">🔐</div>
+      <div class="ll-body">
+        <div class="ll-name">${esc(entry.username)}</div>
+        <div class="ll-device">${esc(device)}</div>
+        <div class="ll-browser">${esc(browser)}</div>
+      </div>
+      <div class="ll-time">${esc(time)}</div>
+    </div>`;
+  }
+  return`<div style="margin-top:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div class="sec-ttl" style="margin:0">Login History</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm btn-g" data-a="export-login-log" ${!log.length?'disabled style="opacity:.4;pointer-events:none"':''}>⬇ Export</button>
+        ${log.length?`<button class="btn btn-sm btn-d" data-a="clear-login-log">Clear</button>`:''}
+      </div>
+    </div>
+    ${log.length===0
+      ?`<div class="empty"><div class="ei">🔐</div><h3>No logins yet</h3><p>Every admin login will appear here.</p></div>`
+      :`<div class="card" style="overflow:hidden">${rows}</div>`
+    }
+  </div>`;
+}
+
+// ── rGeneralLog ──
+function rGeneralLog(){
+  const log=ROOT.generalLog||[];
+  const ACTION_ICON={
+    'Item Added':'➕','Item Deleted':'🗑','Item Edited':'✏️',
+    'Scope Added':'➕','Scope Deleted':'🗑','Scope Edited':'✏️',
+    'Phase Added':'➕','Phase Deleted':'🗑','Phase Edited':'✏️',
+    'Group Added':'➕','Group Deleted':'🗑',
+    'Subtask Added':'➕','Subtask Deleted':'🗑',
+    'Project Created':'🗂','Project Deleted':'🗑','Project Renamed':'✏️','Project Switched':'🔀',
+    'Project Cleared':'🧹','Factory Reset':'⚠️',
+    'Import':'📥'
+  };
+  let lastDay='',rows='';
+  for(const entry of log){
+    const day=_logDayLabel(entry.at);
+    if(day!==lastDay){rows+=`<div class="ll-day">${esc(day)}</div>`;lastDay=day;}
+    const t=new Date(entry.at);
+    const time=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+    const icon=ACTION_ICON[entry.action]||'📋';
+    rows+=`<div class="ll-row">
+      <div class="ll-icon">${icon}</div>
+      <div class="ll-body">
+        <div class="ll-name">${esc(entry.action)}</div>
+        <div class="ll-device">${esc(entry.detail||'')}</div>
+        <div class="ll-browser">👤 ${esc(entry.username)}</div>
+      </div>
+      <div class="ll-time">${esc(time)}</div>
+    </div>`;
+  }
+  return`<div style="margin-top:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div class="sec-ttl" style="margin:0">General Activity</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm btn-g" data-a="export-general-log" ${!log.length?'disabled style="opacity:.4;pointer-events:none"':''}>⬇ Export</button>
+        ${log.length?`<button class="btn btn-sm btn-d" data-a="clear-general-log">Clear</button>`:''}
+      </div>
+    </div>
+    ${log.length===0
+      ?`<div class="empty"><div class="ei">📝</div><h3>No activity yet</h3><p>Admin actions like adding items, scopes, and phases will appear here.</p></div>`
+      :`<div class="card" style="overflow:hidden">${rows}</div>`
+    }
+  </div>`;
+}
+
+
+document.addEventListener('click',async function(e){
+  const el=e.target.closest('[data-a]');
+  if(!el){if(e.target.id==='modal-overlay')hideModal();return}
+  const a=el.dataset.a;
+  switch(a){
+    case 'goto':         nav(el.dataset.r);  break;
+    case 'back':         history.back();      break;
+    case 'toggle-theme': toggleTheme();       break;
+    case 'modal-cancel': hideModal();         break;
+
+    // ── 5-click secret ──
+    case 'logo-click':{
+      S.logoClicks=(S.logoClicks||0)+1;
+      clearTimeout(S.logoTimer);
+      if(S.logoClicks>=5){S.logoClicks=0;nav('super-login')}
+      else S.logoTimer=setTimeout(()=>{S.logoClicks=0},3000);
+      break;
+    }
+
+    // ── Super login ──
+    case 'super-login':{
+      const u=(document.getElementById('su-user')?.value||'').trim(),p=(document.getElementById('su-pass')?.value||'').trim();
+      if(u===ROOT.superUser.username&&p===ROOT.superUser.password){setSess('super','Super Admin');nav('super')}
+      else document.getElementById('super-err')?.classList.add('show');break;
+    }
+    case 'act-search-clear': S.actSearch='';render();break;
+    case 'export-activity-log':{
+      const rows=[['Tech','Action','Subtask','Item','Scope','Group','Date']];
+      (S.data.activity||[]).forEach(a=>{
+        const item=S.data.items?.find(i=>i.name===a.itemName);
+        const scope=item?S.data.scopes?.find(s=>s.id===item.scopeId)?.name||'':'';
+        rows.push([a.techName,a.action==='checked'?'Checked':'Unchecked',a.subtaskName,a.itemName,scope,a.groupName,formatDate(a.timestamp)]);
+      });
+      _exportLogCSV(rows,'dctrack_activity_log.csv');break;
+    }
+    case 'super-tab':  S.superTab=el.dataset.t;render();break;
+    case 'logs-subtab': S.superLogsTab=el.dataset.t;render();break;
+    case 'super-users-tab': S.superUsersTab=el.dataset.t;render();break;
+
+    // ── Super: projects ──
+    case 'create-project':{
+      const name=(document.getElementById('np-name')?.value||'').trim();
+      if(!name){toast('Enter project name','red');return}
+      const id=gid('proj');
+      ROOT.projects.push({id,name,createdAt:new Date().toISOString()});
+      const newProjData=genDFLT();
+      localStorage.setItem(projKey(id),JSON.stringify(newProjData));
+      if(SB){try{await SB.from('dctrack_projects').upsert({id,data:newProjData},{onConflict:'id'})}catch(e){}}
+      pushGeneralLog('Project Created',`"${name}"`);
+      await saveRoot();toast('✓ Project created','prp');render();break;
+    }
+    case 'switch-proj':{
+      ROOT.activeProjectId=el.dataset.id;
+      const spName=ROOT.projects.find(p=>p.id===el.dataset.id)?.name||el.dataset.id;
+      S.filterPhase='all';S.filterScope='all';S.searchQ='';S.statusFilter='all';
+      pushGeneralLog('Project Switched',`to "${spName}"`);
+      await saveRoot();await loadProjectData();sbSubscribe();
+      toast('✓ Switched project','prp');render();break;
+    }
+    case 'del-project':{
+      const pid=el.dataset.id;if(ROOT.projects.length<=1){toast('Cannot delete last project','red');return}
+      const pName=ROOT.projects.find(p=>p.id===pid)?.name||pid;
+      confirmModal(`Delete project "${pName}"?`,async()=>{
+        ROOT.projects=ROOT.projects.filter(p=>p.id!==pid);
+        localStorage.removeItem(projKey(pid));
+        if(SB){try{await SB.from('dctrack_projects').delete().eq('id',pid)}catch(e){}}
+        if(ROOT.activeProjectId===pid){ROOT.activeProjectId=ROOT.projects[0].id;await loadProjectData()}
+        pushGeneralLog('Project Deleted',`"${pName}"`);
+        await saveRoot();toast('Deleted','red');render();
+      });break;
+    }
+
+    // ── Tech users (admin + super) ──
+    case 'create-tech':{
+      const first=(document.getElementById('nt-first')?.value||'').trim();
+      const last=(document.getElementById('nt-last')?.value||'').trim();
+      const uname=(document.getElementById('nt-user')?.value||'').trim();
+      if(!first||!uname){toast('First name and username are required','red');return}
+      if((ROOT.techUsers||[]).find(x=>x.username===uname)){toast('Username already exists','red');return}
+      if(!ROOT.techUsers)ROOT.techUsers=[];
+      const pw=genPassword();
+      const sess3=getSess();
+      ROOT.techUsers.push({id:gid('tch'),firstName:first,lastName:last,username:uname,password:pw,mustChangePassword:true,active:true,createdAt:new Date().toISOString(),createdBy:sess3?.name||'Unknown'});
+      pushGeneralLog('Tech Created',`${first} ${last} (@${uname})`);
+      await saveRoot();
+      // Show generated password once
+      showModal(`<div class="sheet"><div class="modal-handle"></div>
+        <div class="modal-ttl">✅ Tech Account Created</div>
+        <p style="font-size:14px;color:var(--mut);margin-bottom:16px">Share these credentials with <b>${esc(first)} ${esc(last)}</b>. The password is shown once.</p>
+        <div class="fg"><label class="fl">Username</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="fi" id="show-uname" value="${esc(uname)}" readonly style="flex:1">
+            <button class="btn btn-g btn-sm" onclick="navigator.clipboard.writeText('${esc(uname)}');this.textContent='✓'">Copy</button>
+          </div></div>
+        <div class="fg"><label class="fl">Auto-Generated Password</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="fi" id="show-pw" value="${esc(pw)}" readonly style="flex:1;font-family:var(--fm)">
+            <button class="btn btn-g btn-sm" onclick="navigator.clipboard.writeText('${esc(pw)}');this.textContent='✓'">Copy</button>
+          </div></div>
+        <p style="font-size:12px;color:var(--amb);margin-bottom:16px">⚠ They will be forced to change this on first login.</p>
+        <button class="btn btn-b btn-f" data-a="modal-cancel">Done</button>
+      </div>`);
+      render();break;
+    }
+    case 'reset-tech-pass':{
+      const ti=+el.dataset.ti;const tu=ROOT.techUsers[ti];
+      const pw=genPassword();tu.password=pw;tu.mustChangePassword=true;
+      pushGeneralLog('Tech Password Reset',`${tu.firstName} ${tu.lastName} (@${tu.username})`);
+      await saveRoot();
+      showModal(`<div class="sheet"><div class="modal-handle"></div>
+        <div class="modal-ttl">🔑 Password Reset</div>
+        <p style="font-size:14px;color:var(--mut);margin-bottom:16px">New credentials for <b>${esc(tu.firstName)} ${esc(tu.lastName)}</b>:</p>
+        <div class="fg"><label class="fl">New Password</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="fi" value="${esc(pw)}" readonly style="flex:1;font-family:var(--fm)">
+            <button class="btn btn-g btn-sm" onclick="navigator.clipboard.writeText('${esc(pw)}');this.textContent='✓'">Copy</button>
+          </div></div>
+        <p style="font-size:12px;color:var(--amb);margin-bottom:16px">⚠ They will be forced to change this on next login.</p>
+        <button class="btn btn-b btn-f" data-a="modal-cancel">Done</button>
+      </div>`);
+      break;
+    }
+    case 'toggle-tech-active':{
+      const ti=+el.dataset.ti;const tu=ROOT.techUsers[ti];
+      tu.active=tu.active===false?true:false;
+      pushGeneralLog(tu.active?'Tech Activated':'Tech Deactivated',`${tu.firstName} ${tu.lastName} (@${tu.username})`);
+      await saveRoot();el.classList.toggle('on',tu.active);render();break;
+    }
+    case 'del-tech':{
+      const ti=+el.dataset.ti;const tu=ROOT.techUsers[ti];
+      confirmModal(`Delete tech "${tu.firstName} ${tu.lastName}"?`,async()=>{
+        pushGeneralLog('Tech Deleted',`${tu.firstName} ${tu.lastName} (@${tu.username})`);
+        ROOT.techUsers.splice(ti,1);await saveRoot();toast('Deleted','red');render();
+      });break;
+    }
+
+    // ── Super: admin users ──
+    case 'create-admin':{
+      const u=(document.getElementById('nu-user')?.value||'').trim(),p=(document.getElementById('nu-pass')?.value||'').trim();
+      if(!u||!p){toast('Enter username and password','red');return}
+      if(ROOT.adminUsers.find(x=>x.username===u)){toast('Username exists','red');return}
+      ROOT.adminUsers.push({id:gid('adm'),username:u,password:p,permissions:{addItems:true,deleteItems:true,import:true,editScopes:true,managePhases:true,viewActivity:true,viewNotes:true}});
+      saveRoot();toast('✓ Admin created','prp');render();break;
+    }
+    case 'change-admin-pass':{
+      const ui=+el.dataset.ui;showChangePassModal(ui);break;
+    }
+    case 'confirm-change-pass':{
+      const ui=+el.dataset.ui,np=(document.getElementById('new-pass-inp')?.value||'').trim();
+      if(!np){toast('Enter a password','red');return}
+      ROOT.adminUsers[ui].password=np;saveRoot();hideModal();toast('✓ Password updated','prp');break;
+    }
+    case 'del-admin':{
+      const ui=+el.dataset.ui;if(ROOT.adminUsers.length<=1){toast('Cannot delete last admin','red');return}
+      confirmModal(`Delete admin "${ROOT.adminUsers[ui].username}"?`,()=>{ROOT.adminUsers.splice(ui,1);saveRoot();toast('Deleted','red');render()});break;
+    }
+    case 'toggle-perm':{
+      const ui=+el.dataset.ui,perm=el.dataset.perm;
+      if(!ROOT.adminUsers[ui].permissions)ROOT.adminUsers[ui].permissions={};
+      ROOT.adminUsers[ui].permissions[perm]=ROOT.adminUsers[ui].permissions[perm]===false;
+      saveRoot();el.classList.toggle('on');break;
+    }
+    case 'save-app-name':{
+      const v=(document.getElementById('app-name-inp')?.value||'').trim();
+      if(!v){toast('Enter name','red');return}
+      ROOT.appName=v;saveRoot();document.getElementById('page-title').textContent=v;toast('✓ Saved','prp');render();break;
+    }
+    case 'change-super-pass':{
+      const np=(document.getElementById('su-new-pass')?.value||'').trim();
+      if(!np){toast('Enter new password','red');return}
+      ROOT.superUser.password=np;saveRoot();toast('✓ Updated','prp');document.getElementById('su-new-pass').value='';break;
+    }
+    case 'factory-reset':
+      confirmModal('FACTORY RESET: Delete ALL data permanently? Cannot be undone.',async()=>{
+        Object.keys(localStorage).filter(k=>k.startsWith('dctrack')).forEach(k=>localStorage.removeItem(k));
+        if(SB){try{await SB.from('dctrack_projects').delete().neq('id','__none__');await SB.from('dctrack_root').delete().neq('id','__none__')}catch(e){}}
+        ROOT=clone(ROOT_DFLT);await saveRoot();await loadProjectData();clrSess();nav('landing');
+      });break;
+
+    case 'export-login-log':{
+      const rows=[['Username','Device','Browser','Date','Time']];
+      (ROOT.loginLog||[]).forEach(e=>{
+        const {browser,device}=_parseUA(e.ua);
+        const d=new Date(e.at);
+        rows.push([e.username,device,browser,d.toLocaleDateString('en-GB'),d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})]);
+      });
+      _exportLogCSV(rows,'dctrack_login_log.csv');break;
+    }
+    case 'clear-login-log':
+      confirmModal('Clear all login history?',async()=>{ROOT.loginLog=[];await saveRoot();toast('Log cleared','red');render()});break;
+    case 'export-general-log':{
+      const rows=[['Admin','Action','Detail','Date','Time']];
+      (ROOT.generalLog||[]).forEach(e=>{
+        const d=new Date(e.at);
+        rows.push([e.username,e.action,e.detail||'',d.toLocaleDateString('en-GB'),d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})]);
+      });
+      _exportLogCSV(rows,'dctrack_general_log.csv');break;
+    }
+    case 'clear-general-log':
+      confirmModal('Clear all activity logs?',async()=>{ROOT.generalLog=[];await saveRoot();toast('Log cleared','red');render()});break;
+
+    // ── Admin login ──
+    case 'admin-login':{
+      const u=(document.getElementById('admin-user')?.value||'').trim(),p=(document.getElementById('admin-pass')?.value||'').trim();
+      const user=ROOT.adminUsers.find(x=>x.username.toLowerCase()===u.toLowerCase()&&x.password===p);
+      if(user){
+        if(!ROOT.loginLog)ROOT.loginLog=[];
+        ROOT.loginLog.unshift({id:gid('ll'),username:user.username,adminId:user.id,at:new Date().toISOString(),ua:navigator.userAgent});
+        if(ROOT.loginLog.length>500)ROOT.loginLog.splice(500);
+        saveRoot();
+        setSess('admin',user.username,user.id);nav('admin');
+      }
+      else document.getElementById('admin-err')?.classList.add('show');break;
+    }
+    // ── Tech login ──
+    case 'tech-login':{
+      const tu_user=(document.getElementById('tech-user')?.value||'').trim();
+      const tu_pass=(document.getElementById('tech-pass')?.value||'').trim();
+      const tu=ROOT.techUsers?.find(u=>u.username.toLowerCase()===tu_user.toLowerCase()&&u.password===tu_pass);
+      if(!tu){document.getElementById('tech-err')?.classList.add('show');return}
+      if(tu.active===false){document.getElementById('tech-err').textContent='Account is inactive. Contact your admin.';document.getElementById('tech-err')?.classList.add('show');return}
+      const fullName=(tu.firstName+' '+tu.lastName).trim()||tu.username;
+      setSess('tech',fullName,null,tu.id);
+      if(tu.mustChangePassword){nav('tech-change-pass/forced')}else{nav('tech')}
+      break;
+    }
+    // ── Tech change password ──
+    case 'tech-save-pass':{
+      const np=(document.getElementById('tcp-new')?.value||'').trim();
+      const cp=(document.getElementById('tcp-confirm')?.value||'').trim();
+      const forced=el.dataset.forced==='1';
+      if(np.length<8||np!==cp){document.getElementById('tcp-err')?.classList.add('show');return}
+      const sess2=getSess();const tu2=ROOT.techUsers?.find(u=>u.id===sess2?.techId);
+      if(!tu2){toast('Session error. Please login again.','red');clrSess();nav('tech-login');return}
+      tu2.password=np;tu2.mustChangePassword=false;
+      pushGeneralLog('Tech Password Changed',`${tu2.firstName} ${tu2.lastName} (${tu2.username})`);
+      await saveRoot();toast('✓ Password updated');nav('tech');break;
+    }
+    case 'tech-back-profile': history.back();break;
+    case 'tech-profile': nav('tech-change-pass');break;
+    case 'logout': clrSess();S.searchQ='';S.filterPhase='all';S.filterScope='all';S.statusFilter='all';nav('landing');break;
+
+    // ── Admin tabs ──
+    case 'atab': S.adminTab=el.dataset.t;S.searchQ='';S.notesSearch='';render();break;
+
+    // ── Status filter (RAG card click) ──
+    case 'sf':{
+      const v=el.dataset.v;S.statusFilter=(S.statusFilter===v&&v!=='all')?'all':v;render();break;
+    }
+
+    // ── Filter chips — admin: full render to update chip colors; tech: partial ──
+    case 'fp':{
+      S.filterPhase=el.dataset.v;
+      if(S.route==='tech')updateTechView();else render();break;
+    }
+    case 'fs2':{
+      S.filterScope=el.dataset.v;
+      if(S.route==='tech')updateTechView();else render();break;
+    }
+
+    // ── Chart scope ──
+    case 'chart-scope': S.chartScope=el.dataset.v;render();break;
+
+    // ── Item detail modal ──
+    case 'show-item-detail': showItemDetailModal(el.dataset.id);break;
+
+    // ── Checkbox toggle ──
+    case 'toggle':{
+      const row=el,{iid,gid:gid2,gname,st}=row.dataset,sess=getSess();
+      const key=`${iid}||${gid2}||${st}`,was=S.data.completions[key]?.done;
+      S.data.completions[key]={done:!was,by:sess?.name||'Unknown',at:new Date().toISOString()};
+      row.classList.toggle('chk',!was);row.classList.add('tapped');setTimeout(()=>row.classList.remove('tapped'),300);
+      const item=S.data.items.find(i=>i.id===iid);
+      addAct({techName:sess?.name||'Unknown',itemId:iid,itemName:item?.name||iid,groupName:gname,subtaskName:st,action:was?'unchecked':'checked'});
+      saveData();partialUpdate(iid);break;
+    }
+
+    // ── Notes ──
+    case 'open-note':{
+      e.stopPropagation();
+      showNoteModal(el.dataset.iid,el.dataset.gid,el.dataset.st,el.dataset.gname);break;
+    }
+    case 'save-note':{
+      const key=el.dataset.key,by=el.dataset.by,text=(document.getElementById('note-area')?.value||'').trim();
+      if(!text){toast('Note is empty','red');return}
+      if(!S.data.notes)S.data.notes={};
+      S.data.notes[key]={text,by,at:new Date().toISOString()};
+      saveData();hideModal();
+      // Update the specific note button and preview in DOM
+      const noteBtn=document.querySelector(`[data-a="open-note"][data-iid="${key.split('||')[0]}"][data-gid="${key.split('||')[1]}"][data-st="${key.split('||')[2]}"]`);
+      if(noteBtn){noteBtn.classList.add('has-note');noteBtn.textContent='📝'}
+      const srContent=noteBtn?.closest('.sr')?.querySelector('.note-preview');
+      if(srContent)srContent.textContent='📝 '+text;
+      else{const cnt=noteBtn?.closest('.sr')?.querySelector('.sr-content');if(cnt&&!cnt.querySelector('.note-preview')){const np=document.createElement('div');np.className='note-preview';np.textContent='📝 '+text;cnt.appendChild(np)}}
+      toast('✓ Note saved');break;
+    }
+    case 'delete-note':{
+      const key=el.dataset.key;
+      if(S.data.notes)delete S.data.notes[key];
+      saveData();hideModal();
+      const noteBtn=document.querySelector(`[data-a="open-note"][data-iid="${key.split('||')[0]}"][data-gid="${key.split('||')[1]}"][data-st="${key.split('||')[2]}"]`);
+      if(noteBtn){noteBtn.classList.remove('has-note');noteBtn.textContent='📝'}
+      const np=noteBtn?.closest('.sr')?.querySelector('.note-preview');if(np)np.remove();
+      toast('Note deleted','red');break;
+    }
+
+    // ── Add item ──
+    case 'add-item':{
+      if(!can('addItems')){toast('No permission','red');return}
+      const name=(document.getElementById('ni-name')?.value||'').trim();
+      if(!name){toast('Enter item name','red');return}
+      const loc=(document.getElementById('ni-loc')?.value||'').trim();
+      const phaseId=document.getElementById('ni-phase')?.value,scopeId=document.getElementById('ni-scope')?.value;
+      S.data.items.push({id:nextItemId(),name,scopeId,phaseId,location:loc});
+      pushGeneralLog('Item Added',`"${name}"${loc?' @ '+loc:''}`);
+      saveData();toast('✓ Item added');render();break;
+    }
+    case 'del-item':{
+      if(!can('deleteItems')){toast('No permission','red');return}
+      const id=el.dataset.id;
+      const itemName=S.data.items.find(i=>i.id===id)?.name||id;
+      confirmModal(`Delete "${itemName}"? All progress will be lost.`,()=>{
+        S.data.items=S.data.items.filter(i=>i.id!==id);
+        Object.keys(S.data.completions).forEach(k=>{if(k.startsWith(id+'||'))delete S.data.completions[k]});
+        Object.keys(S.data.notes||{}).forEach(k=>{if(k.startsWith(id+'||'))delete S.data.notes[k]});
+        pushGeneralLog('Item Deleted',`"${itemName}"`);
+        saveData();toast('Deleted','red');render();
+      });break;
+    }
+
+    // ── Scopes ──
+    case 'del-scope':{
+      e.stopPropagation();const si=+el.dataset.si;
+      const scName=S.data.scopes[si]?.name||'scope';
+      confirmModal(`Delete scope "${scName}" and all task groups?`,()=>{
+        S.data.scopes.splice(si,1);pushGeneralLog('Scope Deleted',`"${scName}"`);saveData();render();
+      });break;
+    }
+    case 'add-group':{e.stopPropagation();const si=+el.dataset.si;if(!S.data.scopes[si].groups)S.data.scopes[si].groups=[];S.data.scopes[si].groups.push({id:gid('tg'),name:'New Group',subtasks:['New Task']});pushGeneralLog('Group Added',`in scope "${S.data.scopes[si].name}"`);saveData();render();break;}
+    case 'del-group':{
+      e.stopPropagation();const si=+el.dataset.si,gi=+el.dataset.gi;
+      const gName=S.data.scopes[si]?.groups[gi]?.name||'group';
+      confirmModal(`Delete group "${gName}"?`,()=>{S.data.scopes[si].groups.splice(gi,1);pushGeneralLog('Group Deleted',`"${gName}" from scope "${S.data.scopes[si].name}"`);saveData();render()});break;
+    }
+    case 'add-st':{e.stopPropagation();const si=+el.dataset.si,gi=+el.dataset.gi;S.data.scopes[si].groups[gi].subtasks.push('New Subtask');pushGeneralLog('Subtask Added',`in "${S.data.scopes[si].groups[gi].name}"`);saveData();render();break;}
+    case 'del-st':{
+      e.stopPropagation();const si=+el.dataset.si,gi=+el.dataset.gi,sti=+el.dataset.sti;
+      const stName=S.data.scopes[si].groups[gi].subtasks[sti]||'subtask';
+      S.data.scopes[si].groups[gi].subtasks.splice(sti,1);pushGeneralLog('Subtask Deleted',`"${stName}"`);saveData();render();break;
+    }
+    case 'add-scope':{
+      const name=(document.getElementById('ns-name')?.value||'').trim(),icon=(document.getElementById('ns-icon')?.value||'🔧').trim(),unit=(document.getElementById('ns-unit')?.value||'').trim();
+      if(!name){toast('Enter scope name','red');return}
+      const palette=['sc-ac','sc-cctv','sc-acp','sc-idf'];
+      S.data.scopes.push({id:gid('sc'),name,colorClass:palette[S.data.scopes.length%palette.length],icon,unitLabel:unit||name,groups:[]});
+      pushGeneralLog('Scope Added',`"${name}"`);
+      saveData();toast('✓ Scope created');render();break;
+    }
+    case 'edit-sc-icon':{
+      e.stopPropagation();const si=+el.dataset.si;
+      const nv=prompt('Enter new icon (emoji):',S.data.scopes[si]?.icon);
+      if(nv!==null){S.data.scopes[si].icon=nv.trim()||S.data.scopes[si].icon;saveData();render()}break;
+    }
+
+    // ── Phases ──
+    case 'add-phase':{S.data.phases.push({id:gid('ph'),name:'New Phase'});pushGeneralLog('Phase Added','New Phase');saveData();render();break;}
+    case 'del-phase':{
+      const pid=el.dataset.id;if(S.data.phases.length<=1){toast('Cannot delete last phase','red');return}
+      const phName=S.data.phases.find(p=>p.id===pid)?.name||'phase';
+      confirmModal('Delete this phase?',()=>{S.data.phases=S.data.phases.filter(p=>p.id!==pid);pushGeneralLog('Phase Deleted',`"${phName}"`);saveData();render()});break;
+    }
+
+    // ── Excel ──
+    case 'trigger-import': document.getElementById('xlsx-input').click();break;
+    case 'download-import-template': downloadImportTemplate();break;
+    case 'confirm-import': confirmImport();break;
+
+    // ── Field Ops ──
+    case 'goto-item': nav('tech/item/'+el.dataset.id);break;
+
+    case 'reset-all':
+      confirmModal('Clear all items, progress, activity and notes? Scopes and phases will be kept.',()=>{
+        const pName=ROOT.projects.find(p=>p.id===ROOT.activeProjectId)?.name||'project';
+        S.data={phases:S.data.phases,scopes:S.data.scopes,items:[],completions:{},activity:[],notes:{}};
+        pushGeneralLog('Project Cleared',`"${pName}" — all items & progress wiped`);
+        saveData();S.searchQ='';S.filterPhase='all';S.filterScope='all';S.statusFilter='all';
+        toast('✓ Project cleared');render();
+      });break;
+  }
+});
+
+// ── Real-time search — only update list containers ──
+document.addEventListener('input',function(e){
+  const el=e.target,a=el.dataset.a;if(!a)return;
+  if(a==='search-tech'){S.searchQ=el.value;const c=document.getElementById('tech-items');if(c)c.innerHTML=techItemsHTML();return}
+  if(a==='search-admin'){
+    S.searchQ=el.value;
+    if(S.adminTab==='dashboard'){const di=document.getElementById('dash-items');if(di)di.innerHTML=dashItemsHTML(getFiltered())}
+    else if(S.adminTab==='items'){const c=document.getElementById('admin-items-list');if(c)c.innerHTML=adminItemsListHTML(getFiltered())}
+    return;
+  }
+  if(a==='search-notes'){S.notesSearch=el.value;const c=document.getElementById('notes-list');if(c)c.innerHTML=notesListHTML();return}
+  if(a==='act-search'){S.actSearch=el.value;const c=document.getElementById('act-body');if(c)c.innerHTML=actBodyHTML();return}
+});
+
+// ── Change: inline editing ──
+document.addEventListener('change',function(e){
+  const el=e.target,a=el.dataset.a;if(!a)return;e.stopPropagation();
+  switch(a){
+    case 'sort-items-sel': S.sortItems=el.value; {const c=document.getElementById('admin-items-list');if(c)c.innerHTML=adminItemsListHTML(getFiltered());const d=document.getElementById('dash-items');if(d)d.innerHTML=dashItemsHTML(getFiltered());}break;
+    case 'edit-proj-name':{const proj=ROOT.projects.find(p=>p.id===el.dataset.id);if(proj){pushGeneralLog('Project Renamed',`to "${el.value}"`);proj.name=el.value;saveRoot();toast('✓ Saved','prp')}break}
+    case 'edit-sc-name': {const si=+el.dataset.si;if(S.data.scopes[si]){pushGeneralLog('Scope Edited',`renamed to "${el.value}"`);S.data.scopes[si].name=el.value;}saveData();toast('✓ Saved');break}
+    case 'edit-sc-unit': {const si=+el.dataset.si;if(S.data.scopes[si])S.data.scopes[si].unitLabel=el.value;saveData();toast('✓ Saved');break}
+    case 'edit-gname':   {const si=+el.dataset.si,gi=+el.dataset.gi;if(S.data.scopes[si]?.groups[gi]){pushGeneralLog('Group Edited',`renamed to "${el.value}"`);S.data.scopes[si].groups[gi].name=el.value;}saveData();toast('✓ Saved');break}
+    case 'edit-st':      {const si=+el.dataset.si,gi=+el.dataset.gi,sti=+el.dataset.sti;if(S.data.scopes[si]?.groups[gi]){pushGeneralLog('Subtask Edited',`renamed to "${el.value}"`);S.data.scopes[si].groups[gi].subtasks[sti]=el.value;}saveData();toast('✓ Saved');break}
+    case 'edit-phase':   {const idx=+el.dataset.idx;if(S.data.phases[idx]){pushGeneralLog('Phase Edited',`renamed to "${el.value}"`);S.data.phases[idx].name=el.value;}saveData();toast('✓ Saved');break}
+  }
+});
+
+// ── Enter key ──
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  const id=document.activeElement?.id;
+  if(id==='admin-user'||id==='admin-pass')document.querySelector('[data-a="admin-login"]')?.click();
+  if(id==='tech-user'||id==='tech-pass')document.querySelector('[data-a="tech-login"]')?.click();
+  if(id==='tcp-new'||id==='tcp-confirm')document.querySelector('[data-a="tech-save-pass"]')?.click();
+  if(id==='su-user'||id==='su-pass')document.querySelector('[data-a="super-login"]')?.click();
+});
+
+// ── Excel input ──
+document.getElementById('xlsx-input').addEventListener('change',function(e){const f=e.target.files[0];if(f)handleExcelFile(f);this.value=''});
+
+// ================================================================
+// INIT
+// ================================================================
+// ── Async boot ──────────────────────────────────────────────────
+(async function boot() {
+  applyTheme(getTheme());
+  sbInit();
+  await loadRoot();
+  await loadProjectData();
+  sbSubscribe();
+  document.getElementById('page-title').textContent = appName();
+  window.addEventListener('hashchange', handleRoute);
+  handleRoute();
+})();
+</script>
+</body>
+</html>
